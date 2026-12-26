@@ -1,0 +1,15 @@
+#!/bin/sh
+# Copyright (C) 2026 Parlorcade contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run the system test on a stand-in TV: a throwaway container with the real
+# launcher and a pretend RetroArch. Needs Docker.
+#   tests/systest-tv.sh
+set -eu
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+for s in results button killed; do
+	docker run --rm --init -v "$HERE:/src:ro" python:3.12-slim python3 -B /src/tests/systest_tv.py "$s" &
+	eval "p_$s=$!"
+done
+bad=0
+for s in results button killed; do eval "wait \$p_$s" || bad=1; done
+exit $bad

@@ -1,0 +1,21 @@
+# Changes
+
+Versions are year.month.release.
+
+## Unreleased
+
+## 2026.12.6
+
+The first public release. Earlier versions were only used on the maintainer's own TVs.
+
+- **Your RomM library on a rooted LG TV:** browse it with the remote or a controller, install games to the TV or a USB drive, and play them in RetroArch. You can also send games to the TV from RomM.
+- **Setup does the rest:** RetroArch, the emulators your systems need, and the BIOS files you keep in RomM.
+- **Saves stay in sync with RomM.** Newer ones are fetched before a game starts, and yours are sent when it ends. A save that changed in both places is left alone until you choose. If you pair another account, Parlorcade asks what to do with the saves on the TV first.
+- **RetroAchievements, online play and trailers.**
+- **Three looks and seven color themes.**
+- **Removing it** puts RetroArch back, always keeps your saves, and asks what else should go.
+
+Good to know:
+
+- It's tested on two LG models, both on webOS 11. webOS 5 to 10 is experimental, and nobody has tried it on a TV yet.
+- CD-i games may only show a black screen, and some systems are too slow on some TVs. [Tested TVs](https://parlorcade.github.io/parlorcade/tested-tvs.html) has the details.

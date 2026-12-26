@@ -1,0 +1,15 @@
+{
+    "id": "io.github.parlorcade",
+    "version": "2026.12.6",
+    "vendor": "Parlorcade",
+    "type": "web",
+    "main": "index.html",
+    "title": "Parlorcade",
+    "icon": "icon.png",
+    "largeIcon": "largeIcon.png",
+    "iconColor": "#1a0b2e",
+    "bgColor": "#140a24",
+    "resolution": "1920x1080",
+    "disableBackHistoryAPI": true,
+    "appDescription": "Unofficial RomM client for LG webOS"
+}

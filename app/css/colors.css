@@ -1,0 +1,50 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Colors. A theme (body.theme-*) sets every color below; any theme goes with any look
+   (body.look-*). The *-rgb ones are for see-through variants: rgba(var(--x-rgb), a). --phosphor is
+   the ring around what you're on, --on fills it, and --mark and --mark-shadow are the logo. */
+
+:root { --mono: "JetBrains Mono", "DejaVu Sans Mono", Menlo, monospace; }
+:root, body.theme-green {
+  --bg: #070a08; --bg-rgb: 7, 10, 8; --board: #0a0f0b; --panel: #0d140f; --line: #1c2a20;
+  --text: #e6efe8; --text-rgb: 230, 239, 232; --dim: #9db3a3; --faint: #74897b;
+  --accent: #7dffa0; --phosphor: #39ff5c; --phosphor-rgb: 57, 255, 92; --green: #00993f;
+  --warn: #e3ba7c; --warn-rgb: 227, 186, 124; --mark: #39ff5c; --mark-shadow: #00993f;
+}
+body.theme-parlorcade {
+  --bg: #140a24; --bg-rgb: 20, 10, 36; --board: #170c2b; --panel: #1f1236; --line: #3a2560;
+  --text: #f4ecff; --text-rgb: 244, 236, 255; --dim: #c4b6dc; --faint: #8f80aa;
+  --accent: #ff3ea5; --phosphor: #ff3ea5; --phosphor-rgb: 255, 62, 165; --green: #2de2e6;
+  --warn: #ffd23f; --warn-rgb: 255, 210, 63; --mark: #ff3ea5; --mark-shadow: #2de2e6;
+}
+body.theme-amber {
+  --bg: #0d0904; --bg-rgb: 13, 9, 4; --board: #110c06; --panel: #17110a; --line: #33240f;
+  --text: #ffe2b0; --text-rgb: 255, 226, 176; --dim: #c9a46e; --faint: #8d7148;
+  --accent: #ffc04d; --phosphor: #ffb000; --phosphor-rgb: 255, 176, 0; --green: #c77d00;
+  --warn: #ff7a5c; --warn-rgb: 255, 122, 92; --mark: #ffb000; --mark-shadow: #7a4d08;
+}
+body.theme-sunset {
+  --bg: #1b0f1f; --bg-rgb: 27, 15, 31; --board: #20122a; --panel: #2a1530; --line: #4a2550;
+  --text: #ffe9e0; --text-rgb: 255, 233, 224; --dim: #d4aab4; --faint: #9c7480;
+  --accent: #ff7a3d; --phosphor: #ff7a3d; --phosphor-rgb: 255, 122, 61; --green: #ff3e8a;
+  --warn: #ffd23f; --warn-rgb: 255, 210, 63; --mark: #ff7a3d; --mark-shadow: #ff3e8a;
+}
+body.theme-midnight {
+  --bg: #0d1220; --bg-rgb: 13, 18, 32; --board: #121a2c; --panel: #18213a; --line: #2a3552;
+  --text: #eef2fb; --text-rgb: 238, 242, 251; --dim: #c9d1e3; --faint: #8f9ab3;
+  --accent: #7fd3ff; --phosphor: #eef2fb; --phosphor-rgb: 238, 242, 251; --green: #3ddc84;
+  --warn: #e3ba7c; --warn-rgb: 227, 186, 124; --mark: #7fd3ff; --mark-shadow: #3a5a9a;
+}
+body.theme-graphite {
+  --bg: #0b0d10; --bg-rgb: 11, 13, 16; --board: #111419; --panel: #161a20; --line: #262c35;
+  --text: #f2f4f6; --text-rgb: 242, 244, 246; --dim: #b8bec6; --faint: #8a929c;
+  --accent: #3ddc84; --phosphor: #3ddc84; --phosphor-rgb: 61, 220, 132; --green: #3ddc84;
+  --warn: #e3ba7c; --warn-rgb: 227, 186, 124; --mark: #3ddc84; --mark-shadow: #1d6b40;
+}
+body.theme-pocket {
+  --bg: #0f1f0f; --bg-rgb: 15, 31, 15; --board: #132613; --panel: #1e3a1e; --line: #306230;
+  --text: #e0f8d0; --text-rgb: 224, 248, 208; --dim: #a8c890; --faint: #6f8f5a;
+  --accent: #9bbc0f; --phosphor: #9bbc0f; --phosphor-rgb: 155, 188, 15; --green: #8bac0f;
+  --warn: #e3ba7c; --warn-rgb: 227, 186, 124; --mark: #9bbc0f; --mark-shadow: #306230;
+}
+body { --on: var(--phosphor); }  /* not on :root, where the theme's color isn't known yet */
+body.look-shelf, body.look-console { --on: var(--text); }

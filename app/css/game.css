@@ -1,0 +1,105 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* A game's page, and its achievements. */
+
+/* ---- The page ---- */
+#detail {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 10;
+  background: rgba(var(--bg-rgb), .93);
+}
+.panel {
+  width: 1640px; height: 860px; display: flex; gap: 64px; padding: 64px;
+  background: var(--board); border: 1px solid var(--line); border-radius: 28px;
+}
+#d-cover {
+  width: 520px; height: 693px; object-fit: contain;
+  background: var(--bg); border-radius: 14px; border: 1px solid var(--line);
+}
+/* Room inside the clip for focus rings (the buttons' 5px glow), without moving anything. */
+.info { flex: 1; overflow: hidden; padding: 12px; margin: -12px; }
+#d-name { font-size: 56px; font-weight: 600; margin: 0 0 14px; line-height: 1.1; }
+#d-meta { font-size: 24px; color: var(--dim); margin: 0 0 34px; }
+#d-progress {
+  display: flex; align-items: center; gap: 24px; margin-bottom: 16px;
+  font: 22px var(--mono);
+  color: var(--dim);
+}
+#d-msg { font-size: 22px; color: var(--warn); min-height: 30px; margin: 0 0 12px; }
+#d-summary {
+  max-height: 216px; overflow: hidden; margin: 0 0 28px;
+  font-size: 24px; line-height: 1.5;
+  color: var(--dim);
+}
+#d-shots { display: flex; gap: 18px; }
+#d-shots img {
+  width: 240px; height: 180px; object-fit: cover;
+  border-radius: 10px; border: 1px solid var(--line); opacity: 0; transition: opacity .2s;
+}
+#d-shots img.in { opacity: 1; }
+
+/* ---- Buttons ---- */
+#d-actions { display: flex; gap: 16px; margin-bottom: 24px; }
+#d-actions.choices { flex-direction: column; align-items: flex-start; gap: 12px; }
+.btn.choice {
+  display: flex; align-items: baseline; gap: 24px; width: 100%; box-sizing: border-box; padding: 16px 28px;
+  overflow: hidden;
+  text-align: left; text-overflow: ellipsis;
+}
+.btn.choice strong { flex: 0 0 200px; font-weight: 600; }
+.btn.choice span { font-size: 21px; font-weight: normal; color: var(--dim); line-height: 1.35; }
+#d-actions.address .pw { width: 300px; }
+
+/* ---- Achievements, on the page ---- */
+#d-ach {
+  display: block; width: 100%; padding: 20px 24px; margin: 0 0 26px;
+  text-align: left;
+  color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 16px;
+}
+#d-ach[hidden] { display: none; }
+.ach-head {
+  display: flex; align-items: center; gap: 14px;
+  font: 20px var(--mono); letter-spacing: 3px;
+  color: var(--accent);
+}
+.ach-head svg { width: 24px; height: 24px; fill: currentColor; }
+.ach-head b {
+  margin-left: auto;
+  font-weight: normal; letter-spacing: 0; font-size: 22px;
+  color: var(--text);
+}
+#d-ach .bar { width: 100%; height: 10px; margin: 14px 0 16px; }
+.ach-badges { display: flex; gap: 10px; overflow: hidden; }
+.ach-badges img { width: 64px; height: 64px; border-radius: 8px; flex: 0 0 64px; background: var(--bg); }
+img.locked { opacity: .45; }
+#d-ach + #d-summary { max-height: 144px; }
+
+/* ---- Achievements, the whole list ---- */
+#ach {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 11;
+  background: rgba(var(--bg-rgb), .95);
+}
+#ach[hidden] { display: none; }
+.ach-panel {
+  width: 1500px; height: 920px; display: flex; flex-direction: column; padding: 56px 64px;
+  background: var(--board); border: 1px solid var(--line); border-radius: 20px;
+}
+#ach-name { font-size: 48px; font-weight: normal; margin: 0 0 18px; }
+.ach-top { display: flex; align-items: center; gap: 30px; font: 24px var(--mono); color: var(--text); }
+.ach-top .bar { flex: 1; width: auto; }
+#ach-note { font-size: 20px; color: var(--faint); margin: 14px 0 22px; }
+#ach-list { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 6px; }
+.ach-row {
+  display: flex; align-items: center; gap: 24px; width: 100%; padding: 12px 20px; flex: 0 0 auto;
+  text-align: left;
+  color: var(--dim); background: var(--panel); border: 2px solid var(--line); border-radius: 14px;
+}
+.ach-row img { width: 64px; height: 64px; border-radius: 8px; flex: 0 0 64px; }
+.ach-row.got { color: var(--text); }
+.ach-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ach-text strong { font-size: 26px; font-weight: normal; }
+.ach-text span {
+  overflow: hidden;
+  font-size: 20px; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--faint);
+}
+.ach-row em { font: normal 20px var(--mono); color: var(--faint); white-space: nowrap; }
+.ach-row.got em { color: var(--accent); }

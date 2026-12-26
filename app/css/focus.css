@@ -1,0 +1,36 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Where you are. One thing on the screen has the focus, and it has to show from the sofa. Buttons
+   are filled, with a ring around them; nothing else is filled, so the current tab or the main
+   button can't be taken for it. Things with more in them (options, achievements, text boxes) get a
+   thick ring and a lighter background. Shelf's and Console's own touches are in their files. */
+
+.card:focus .art {
+  transform: scale(1.05);
+  border-color: var(--phosphor); box-shadow: 0 0 0 4px var(--phosphor), 0 18px 50px #000a;
+}
+.card:focus .t { color: var(--text); }
+.card:focus .sys { color: var(--accent); }
+body .btn.f:focus,
+body .side.f:focus,
+body .pill.f:focus,
+body #ontv.f:focus,
+body .plat.f:focus,
+body .letter.f:focus {
+  color: var(--bg); background: var(--on); border-color: var(--on);
+}
+body .btn.f:focus, body .side.f:focus, body .pill.f:focus, body #ontv.f:focus {
+  box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--phosphor);
+}
+body .btn.danger.f:focus {
+  background: var(--warn); border-color: var(--warn); box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--warn);
+}
+body .btn.f:focus span, body .plat.f:focus .n, body .plat.f:focus .n b { color: var(--bg); }
+.plat.off:focus { opacity: 1; }
+#ontv:focus i { border-color: var(--bg); }
+#ontv.on:focus i { background: var(--bg); }
+.opt:focus, .look:focus, .ach-row:focus, .unlock:focus, #d-ach:focus, #search:focus, .pw:focus, #resume:focus {
+  border-color: var(--phosphor); box-shadow: 0 0 0 5px var(--phosphor);
+}
+body .opt:focus, body .look:focus, body .ach-row:focus, body .unlock.f:focus, body #d-ach:focus {
+  background: rgba(var(--text-rgb), .15);
+}

@@ -1,0 +1,53 @@
+name: A tested TV
+description: How Parlorcade runs on your TV, working or not
+title: "Tested TV: "
+labels: [tested TV]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In Parlorcade, open **This TV → Report this TV** and scan the code: it opens this form with the first part filled in. Then add how games play.
+  - type: input
+    id: tv
+    attributes:
+      label: TV model
+      placeholder: OLED65C2PUA
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: webOS and firmware version
+    validations:
+      required: true
+  - type: input
+    id: chip
+    attributes:
+      label: Chip and memory
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Parlorcade, RetroArch, RomM, Homebrew Channel and Python
+  - type: input
+    id: checks
+    attributes:
+      label: Checks
+  - type: input
+    id: played
+    attributes:
+      label: Systems played
+  - type: input
+    id: problem
+    attributes:
+      label: Error on screen, if there was one
+  - type: textarea
+    id: well
+    attributes:
+      label: What plays well?
+      description: Full speed, with the sound in sync. Systems, or games if they differ.
+  - type: textarea
+    id: struggles
+    attributes:
+      label: What struggles or doesn't work?
+      description: Games, setup, the remote or controller, anything else.

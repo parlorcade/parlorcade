@@ -1,0 +1,6 @@
+/* Space Grotesk, JetBrains Mono, Sora, Inter and Outfit (variable, latin subset) from Google Fonts, SIL Open Font License 1.1. */
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-style: normal; font-display: block; src: url(SpaceGrotesk.woff2) format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-style: normal; font-display: block; src: url(JetBrainsMono.woff2) format("woff2"); }
+@font-face { font-family: "Sora"; font-weight: 400 700; font-style: normal; font-display: block; src: url(Sora.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 400 700; font-style: normal; font-display: block; src: url(Inter.woff2) format("woff2"); }
+@font-face { font-family: "Outfit"; font-weight: 400 700; font-style: normal; font-display: block; src: url(Outfit.woff2) format("woff2"); }

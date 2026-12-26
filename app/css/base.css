@@ -1,0 +1,59 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* What every screen shares. 1920x1080, read from across the room. The type is Space Grotesk and
+   JetBrains Mono (fonts/). */
+
+/* ---- The page ---- */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; width: 1920px; height: 1080px; overflow: hidden;
+  font-family: "Space Grotesk", "LG Smart UI", Arial, Helvetica, sans-serif;
+  background: var(--bg); color: var(--text);
+}
+[hidden] { display: none !important; }
+button { font: inherit; }
+.screen { height: 984px; }
+#main { display: flex; margin-top: -96px; height: 1080px; position: relative; }
+#content {
+  flex: 1; min-width: 0; padding: 112px 72px 0 56px; overflow: hidden; display: flex; flex-direction: column;
+}
+#rail, #libnav, #content { position: relative; z-index: 1; }
+
+/* ---- Buttons and text boxes ---- */
+.f:focus { outline: none; }
+.btn {
+  padding: 18px 30px;
+  font-size: 25px; font-weight: 500; white-space: nowrap;
+  border-radius: 16px; color: var(--text); background: var(--panel); border: 2px solid var(--line);
+}
+.btn.primary { background: rgba(var(--phosphor-rgb), .18); border-color: var(--accent); }
+.pill {
+  padding: 12px 22px;
+  font-size: 22px;
+  color: var(--dim); background: var(--panel); border: 2px solid var(--line); border-radius: 30px;
+}
+.pw {
+  padding: 14px 22px; width: 300px;
+  font-size: 26px;
+  color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 12px;
+  outline: none;
+}
+.pw.wide { width: 760px; font-size: 36px; padding: 18px 26px; margin: 10px 0 26px; }
+
+/* ---- Small pieces ---- */
+.eyebrow {
+  margin: 0 0 10px;
+  font: 20px var(--mono); letter-spacing: 3px; text-transform: uppercase;
+  color: var(--accent);
+}
+.bar {
+  width: 520px; height: 14px; overflow: hidden;
+  border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+}
+.bar i { display: block; height: 100%; width: 0; background: var(--phosphor); transition: width .4s; }
+/* Long launch errors wrap */
+#toast {
+  position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); padding: 18px 40px; max-width: 80vw;
+  z-index: 12;
+  font-size: 26px; text-align: center;
+  border-radius: 40px; background: var(--panel); border: 1px solid var(--green);
+}

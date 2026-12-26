@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parlorcade</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<!-- The order counts: the looks change what comes before them, and the focus comes last. -->
+<link rel="stylesheet" href="css/colors.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/setup.css">
+<link rel="stylesheet" href="css/shelf.css">
+<link rel="stylesheet" href="css/console.css">
+<link rel="stylesheet" href="css/focus.css">
+<script src="old.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark"></span><div><strong>PARLORCADE</strong><span id="device"></span></div></div>
+  <div id="download" class="chip" hidden><i></i><span class="dl-name"></span><span class="dl-how"></span></div>
+  <div id="chips"></div>
+</header>
+
+<div id="pair" class="screen" hidden>
+  <h1>Pair this TV with RomM</h1>
+  <p id="pair-lead">Scan this with your phone and approve the code</p>
+  <div id="pair-qr" class="qr"></div>
+  <div id="pair-code" class="code">····</div>
+  <p>or open this link on any phone or computer</p>
+  <p id="pair-url" class="url"></p>
+  <p id="pair-note" class="note"></p>
+  <button class="f" id="pair-retry" hidden>Get a new code</button>
+</div>
+
+<div id="setup" class="screen" hidden>
+  <div class="wiz">
+    <div id="s-steps"></div>
+    <h1 id="s-title"></h1>
+    <div id="s-body"></div>
+    <div id="s-actions"></div>
+    <p id="s-msg"></p>
+  </div>
+</div>
+
+<div id="main" class="screen" hidden>
+  <img id="ambient" alt="" hidden>
+  <nav id="rail"></nav>
+  <nav id="libnav" hidden></nav>
+  <section id="content">
+    <div id="toolbar">
+      <h2 id="title"></h2>
+      <span id="count"></span>
+      <button id="select" class="f pill">Select</button>
+      <button id="ontv" class="f" aria-pressed="false"><i></i>On this TV</button>
+      <input id="search" class="f" type="search" placeholder="Search" autocomplete="off">
+    </div>
+    <div id="hero" hidden>
+      <button id="resume" class="f"><img id="r-shot" alt=""><img id="r-cover" alt=""><span class="r-fade"></span>
+        <span class="r-text"><span id="r-eyebrow" class="eyebrow"></span><strong id="r-name"></strong><span id="r-meta"></span></span></button>
+      <div id="spot"><strong id="spot-name"></strong><span id="spot-meta"></span></div>
+      <div id="unlocks" hidden><div class="rail-head">RECENTLY UNLOCKED</div><div id="unlock-row"></div></div>
+    </div>
+    <div id="games-head" hidden><h3>On this TV</h3><span id="games-count"></span>
+      <button id="select-home" class="f pill">Select</button></div>
+    <p id="empty" hidden></p>
+    <div id="browse"><div id="grid"></div><nav id="alpha" hidden></nav></div>
+  </section>
+</div>
+
+<div id="selbar" hidden><span id="sel-text"></span><span id="sel-actions"></span></div>
+
+<div id="detail" hidden>
+  <div class="panel">
+    <img id="d-cover" alt="">
+    <div class="info">
+      <p id="d-platform" class="eyebrow"></p>
+      <h1 id="d-name"></h1>
+      <p id="d-meta"></p>
+      <div id="d-actions"></div>
+      <div id="d-progress" hidden><div class="bar"><i></i></div><span></span></div>
+      <p id="d-msg"></p>
+      <button id="d-ach" class="f" hidden></button>
+      <p id="d-summary"></p>
+      <div id="d-shots"></div>
+    </div>
+  </div>
+</div>
+<div id="ach" hidden>
+  <div class="ach-panel">
+    <p class="eyebrow">ACHIEVEMENTS</p>
+    <h1 id="ach-name"></h1>
+    <div class="ach-top"><span id="ach-sum"></span><div id="ach-bar" class="bar"></div></div>
+    <p id="ach-note"></p>
+    <div id="ach-list"></div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+<script src="version.js"></script>
+<script src="key.js"></script>
+<script src="qr.js"></script>
+<script src="js/core.js"></script>
+<script src="js/looks.js"></script>
+<script src="js/service.js"></script>
+<script src="js/pair.js"></script>
+<script src="js/setup.js"></script>
+<script src="js/saves.js"></script>
+<script src="js/remove.js"></script>
+<script src="js/report.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/home.js"></script>
+<script src="js/library.js"></script>
+<script src="js/select.js"></script>
+<script src="js/queue.js"></script>
+<script src="js/game.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/online.js"></script>
+<script src="js/remote.js"></script>
+<script src="js/gamepad.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

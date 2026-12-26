@@ -1,0 +1,23 @@
+#!/bin/sh
+# Copyright (C) 2026 Parlorcade contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Parlorcade background service (claims RomM install requests, serves the app).
+# /var/lib/webosbrew/init.d/60-parlorcade is a link to this file in the app's
+# folder, so nothing starts any more once the app is gone. The Homebrew Channel
+# runs it as root at boot, and install.sh after an update.
+set -eu
+BASE=/var/lib/parlorcade
+exec > /var/lib/webosbrew/parlorcade-boot.log 2>&1  # only the last start, to stay small
+echo "$(date): starting Parlorcade's service"
+[ -f "$BASE/parlorcade.py" ] || { echo "$BASE/parlorcade.py is missing: open Parlorcade to install it"; exit 1; }
+[ -f "$BASE/disabled" ] && { echo "$BASE/disabled is there: not starting"; exit 0; }
+command -v python3 >/dev/null 2>&1 || { echo "this TV has no python3"; exit 1; }
+# An update was cut off between taking the old code away and putting the new in.
+if [ ! -d "$BASE/parts" ] && [ -d "$BASE/parts.old" ]; then
+	mv "$BASE/parts.old" "$BASE/parts"
+	echo "put back the code from before an unfinished update"
+fi
+# parlorcade.py serve holds a lock and exits on its own when already running.
+cd "$BASE"
+nohup nice -n 10 python3 -u "$BASE/parlorcade.py" serve >> "$BASE/service.log" 2>&1 </dev/null &
+echo "started; its own log is $BASE/service.log"

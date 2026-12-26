@@ -1,0 +1,49 @@
+name: Something doesn't work
+description: A bug in the app or the service on the TV
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      placeholder: "1. Open Library\n2. Pick a system\n3. ..."
+  - type: input
+    id: parlorcade
+    attributes:
+      label: Parlorcade version
+      description: In Parlorcade, under This TV
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model and webOS version
+      description: This TV → Report this TV shows them
+      placeholder: OLED55C4, webOS 11.2
+    validations:
+      required: true
+  - type: input
+    id: romm
+    attributes:
+      label: RomM version
+    validations:
+      required: true
+  - type: input
+    id: retroarch
+    attributes:
+      label: RetroArch version, if it's about a game
+  - type: textarea
+    id: log
+    attributes:
+      label: Service log
+      description: |
+        The end of /var/lib/parlorcade/service.log, if you can get it (ssh to the TV as root:
+        `tail -n 80 /var/lib/parlorcade/service.log`). It isn't meant to hold passwords
+        or tokens, but it does show your RomM server's address and game names. This is public: read it first, and remove what you'd rather not share.
+      render: text

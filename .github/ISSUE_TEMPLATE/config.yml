@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/parlorcade/parlorcade/security/advisories/new
+    about: Report it privately, not as an issue (see SECURITY.md).
+  - name: A problem with RomM itself
+    url: https://github.com/rommapp/romm
+    about: Parlorcade is unofficial; RomM's own bugs belong with RomM.

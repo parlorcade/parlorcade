@@ -1,0 +1,46 @@
+# A throwaway RomM for screenshots and testing, with freely licensed homebrew
+# games only (games.tsv). It answers on this computer only and looks nothing up
+# online. Passwords are in .env, made by get-games.sh and kept out of git.
+name: parlorcade-demo
+
+services:
+  romm:
+    image: rommapp/romm:5.5.2
+    environment:
+      DB_HOST: db
+      DB_NAME: romm
+      DB_USER: romm
+      DB_PASSWD: ${DB_PASSWORD:?run get-games.sh first}
+      ROMM_AUTH_SECRET_KEY: ${AUTH_KEY:?run get-games.sh first}
+      HASHEOUS_API_ENABLED: "false"
+    volumes:
+      - ./data/library:/romm/library
+      - ./data/config:/romm/config
+      - ./data/assets:/romm/assets
+      - resources:/romm/resources
+      - redis:/redis-data
+    ports:
+      - 127.0.0.1:8099:8080
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: romm
+      MARIADB_USER: romm
+      MARIADB_PASSWORD: ${DB_PASSWORD:?run get-games.sh first}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      start_period: 30s
+      interval: 5s
+      retries: 10
+
+volumes:
+  resources:
+  redis:
+  db:

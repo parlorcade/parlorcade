@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+dist/
+_site/
+app/version.js
+app/key.js
+tools/demo/data/
+tools/demo/.env
+test-results/

@@ -1,0 +1,84 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Shelf: tabs across the top, a full-width banner for the last game, softer type. */
+
+/* ---- Type and header ---- */
+body.look-shelf { --mono: Inter, Arial, sans-serif; font-family: Inter, Arial, sans-serif; }
+body.look-shelf header { padding: 0 96px; }
+body.look-shelf .brand strong { font: 600 24px Sora, sans-serif; letter-spacing: 1px; }
+body.look-shelf .brand span#device { font: 16px Inter, sans-serif; letter-spacing: 2px; }
+body.look-shelf #download { margin-right: 0; }
+body.look-shelf #download:not([hidden]) ~ #chips { display: none; }  /* no room for both beside the tabs */
+body.look-shelf .chip { background: rgba(var(--bg-rgb), .7); }
+
+/* ---- Tabs ---- */
+body.look-shelf #rail {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: auto; height: 68px;
+  flex-direction: row; padding: 0; gap: 12px; z-index: 3;
+  border: 0;
+}
+body.look-shelf #rail .mark, body.look-shelf .side svg { display: none; }
+body.look-shelf .side {
+  width: auto; height: 60px; flex-direction: row; padding: 0 28px;
+  border-radius: 30px;
+}
+body.look-shelf .side span { font: 500 25px Inter, sans-serif; letter-spacing: 0; text-transform: none; }
+body.look-shelf .side.sel { background: rgba(var(--text-rgb), .2); color: var(--text); }
+
+/* ---- The banner ---- */
+body.look-shelf #hero { flex-wrap: wrap; height: auto; margin: 0 -96px 34px; gap: 0; }
+/* The banner starts under the tabs (so Up reaches them); only its picture runs up behind them. */
+body.look-shelf #resume {
+  flex: 0 0 100%; height: 588px; overflow: visible;
+  border: 0; border-radius: 0; background: none;
+}
+body.look-shelf #r-shot, body.look-shelf .r-fade { top: -112px; height: calc(100% + 112px); bottom: auto; }
+body.look-shelf #resume:focus { box-shadow: none; }
+body.look-shelf #r-shot { left: auto; right: 0; width: 72%; }
+body.look-shelf .no-shot #r-shot { height: 100%; filter: blur(56px); }  /* its blur ends inside the fade */
+/* clear of the tabs when the page has scrolled to the games */
+body.look-shelf .no-shot #r-cover { right: 96px; top: auto; bottom: 56px; height: 320px; }
+/* past the picture's last row, which showed as a line */
+body.look-shelf .r-fade {
+  height: calc(100% + 114px);
+  background: linear-gradient(90deg, var(--bg) 28%, rgba(var(--bg-rgb), .8) 46%, rgba(var(--bg-rgb), 0) 74%),
+    linear-gradient(0deg, var(--bg) 6%, rgba(var(--bg-rgb), 0) 46%);
+}
+body.look-shelf .r-text {
+  left: 96px; right: auto; min-width: 560px; max-width: 1000px; bottom: 56px; gap: 18px; z-index: 1;
+}
+body.look-shelf #r-eyebrow { font: 600 20px Inter, sans-serif; letter-spacing: 3px; padding: 8px 0; }
+/* The banner has no edge of its own to light up, so a frame around its text does */
+body.look-shelf #resume:focus .r-text::before {
+  content: ""; position: absolute; z-index: -1; top: -20px; right: -40px; bottom: -28px; left: -36px;
+  border-radius: 24px; background: rgba(var(--text-rgb), .15); box-shadow: 0 0 0 5px var(--phosphor);
+}
+body.look-shelf #r-name { font: 700 84px/1.02 Sora, sans-serif; letter-spacing: -2px; }
+body.look-shelf #r-meta { font-size: 26px; color: var(--dim); }
+
+/* ---- Recently unlocked ---- */
+body.look-shelf #hero #unlocks {
+  flex: 0 0 auto; width: calc(100% - 192px); margin: 0 96px; padding: 0;
+  border: 0; background: none;
+}
+body.look-shelf #unlocks .rail-head { margin-left: 0; }
+body.look-shelf #unlock-row { flex-direction: row; gap: 20px; }
+body.look-shelf .unlock {
+  flex: 1; width: auto; padding: 14px 18px;
+  background: var(--panel); border-radius: 18px;
+}
+
+/* ---- Games, buttons and titles ---- */
+body.look-shelf #libnav { width: 380px; flex-basis: 380px; padding-left: 72px; }
+body.look-shelf #content { padding: 112px 96px 0 64px; }
+body.look-shelf #content.home { padding-left: 96px; }
+body.look-shelf #title, body.look-shelf #games-head h3, body.look-shelf #d-name {
+  font-family: Sora, sans-serif; font-weight: 600;
+}
+body.look-shelf #content.home #grid {
+  grid-template-columns: repeat(8, 1fr); gap: 30px 24px; margin: -12px -18px 0;
+}
+body.look-shelf .card .art { border: 0; border-radius: 14px; }
+body.look-shelf .card:focus .art { box-shadow: 0 0 0 5px var(--accent), 0 18px 50px #000a; }
+body.look-shelf .btn { border-radius: 16px; border: 0; background: rgba(var(--text-rgb), .12); }
+body.look-shelf .btn.primary { background: rgba(var(--text-rgb), .24); }
+body.look-shelf .eyebrow { font-family: Inter, sans-serif; font-weight: 600; }

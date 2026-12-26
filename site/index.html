@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parlorcade: RomM on your LG TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Parlorcade turns a rooted LG webOS TV into a games console for your RomM library. Browse, install and play in RetroArch, with saves in sync.">
+<meta property="og:title" content="Parlorcade: RomM on your LG TV">
+<meta property="og:description" content="Parlorcade turns a rooted LG webOS TV into a games console for your RomM library. Browse, install and play in RetroArch, with saves in sync.">
+<meta property="og:image" content="https://parlorcade.github.io/parlorcade/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#140a24">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/Sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="home">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="brand" href="index.html"><svg class="mark" viewBox="28 12 72 92" aria-hidden="true"><g fill="#2de2e6" transform="translate(40,27) scale(8)"><path d="M0 0h6v1h1v3h-1v1h-4v5h-2zM2 1v3h3v-3z"/></g><g fill="#ff3ea5" transform="translate(34,21) scale(8)"><path d="M0 0h6v1h1v3h-1v1h-4v5h-2zM2 1v3h3v-3z"/></g><path fill="#ffd23f" d="M90 16h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/></svg>Parlorcade</a>
+  <nav aria-label="Site"><a href="index.html#install">Install</a><a href="troubleshooting.html">Troubleshooting</a><a href="tested-tvs.html">Tested TVs</a><a href="https://github.com/parlorcade/parlorcade">GitHub</a></nav>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="words">
+    <h1>Your RomM library, playable on your LG TV</h1>
+    <p>I had RetroArch on my TV and RomM on my server, so could the two talk to each other? Now they do. Pick a game from the sofa, play it, and your save goes back to RomM.</p>
+    <p class="go"><a class="btn" href="#install">Install it</a><a class="btn quiet" href="#needs">Check your TV first</a></p>
+    <p class="built">I designed, directed, reviewed and tested Parlorcade. Claude, Anthropic's AI, wrote the code.</p>
+  </div>
+  <figure class="tv">
+    <div class="screen"><video controls muted loop preload="none" playsinline poster="img/shelf-home.webp" width="1920" height="1080" aria-label="A 26-second tour of Parlorcade, without sound: browsing, installing and playing a game, its save in RomM, achievements, online play and the three looks"><source src="tour.mp4" type="video/mp4"></video><button class="play" id="play" type="button" hidden><span><svg viewBox="0 0 18 20" aria-hidden="true"><path fill="currentColor" d="M1 0l17 10L1 20z"/></svg><b>Watch the tour</b></span></button></div>
+    <div class="feet" aria-hidden="true"></div>
+  </figure>
+  <p class="note">A 26-second demonstration using free homebrew games. Recorded on a computer with simulated installation and gameplay captured in Gambatte. <a href="https://github.com/parlorcade/parlorcade/blob/main/docs/screenshots/README.md#the-tour">How the tour was made</a>.</p>
+</section>
+
+<section class="band">
+  <h2>What you can do from the sofa</h2>
+  <div class="feats">
+    <article><img src="img/shelf-game.webp" width="1440" height="810" loading="lazy" alt="A game's page, with buttons to play, play online or remove it"><h3>Install and play</h3><p>Pick a game with the remote or a controller, or send it to the TV from RomM's own web page. Quit the game and you're back in Parlorcade.</p></article>
+    <article><img src="img/shelf-library.webp" width="1440" height="810" loading="lazy" alt="The library: collections and systems on the left, covers on the right"><h3>Bring your whole library</h3><p>Systems, collections, favorites and search. There are emulators for <a href="tested-tvs.html#systems">91 systems</a>, about half of them tried on a TV so far, and setup fetches the ones your server needs.</p></article>
+    <article><img src="img/shelf-achievements.webp" width="1440" height="810" loading="lazy" alt="A list of achievements, some earned and some still locked"><h3>Earn achievements</h3><p>Sign in to RetroAchievements once. Your latest unlocks are on the home screen, and each game shows your progress.</p></article>
+    <article><img src="img/shelf-online.webp" width="1440" height="810" loading="lazy" alt="Play online, listing a handheld at home and two open rooms"><h3>Play with someone else</h3><p>Join a room on the internet or a handheld in the same house, or host your own with a code.</p></article>
+  </div>
+</section>
+
+<section class="band looks">
+  <h2>Three looks, seven color themes</h2>
+  <div class="three">
+    <figure><img src="img/shelf-home.webp" width="1440" height="810" loading="lazy" alt="The Shelf look: a wide banner over a row of covers, in plum and pink"><figcaption>Shelf</figcaption></figure>
+    <figure><img src="img/terminal-home.webp" width="1440" height="810" loading="lazy" alt="The Terminal look: green on black, with a side bar"><figcaption>Terminal</figcaption></figure>
+    <figure><img src="img/console-home.webp" width="1440" height="810" loading="lazy" alt="The Console look: one row of tiles over a blurred backdrop, in dark blue"><figcaption>Console</figcaption></figure>
+  </div>
+</section>
+
+<section class="band needs" id="needs">
+  <h2>What you need</h2>
+  <dl>
+    <div><dt>A rooted LG TV</dt><dd>With the <a href="https://github.com/webosbrew/webos-homebrew-channel">Homebrew Channel</a> on it. Not every TV can be rooted: look yours up at <a href="https://cani.rootmy.tv">CanI.RootMy.TV</a>. So far Parlorcade has been tried on <a href="tested-tvs.html">two models</a>, both on webOS 11. webOS 5 to 10 is experimental: nobody has tried it on a TV yet. webOS 4 and older won't work, and neither will a TV without an ARM processor.</dd></div>
+    <div><dt>RomM 5.5 or newer</dt><dd>Your own <a href="https://github.com/rommapp/romm">RomM</a> server, somewhere the TV can reach, and an account that can add devices.</dd></div>
+    <div><dt>Room for games</dt><dd>A USB drive is best, because LG TVs have little storage of their own. Setup shows how much yours has free.</dd></div>
+  </dl>
+  <p class="warn"><strong>Rooting is at your own risk.</strong> It changes your TV in a way LG doesn't support, and a firmware update can undo it. Read the guide for your model before you start.</p>
+</section>
+
+<section class="band install" id="install">
+  <h2>Install</h2>
+  <ol>
+    <li><h3>Add the repository</h3><p>In the Homebrew Channel on the TV, open its settings, choose <strong>Add repository</strong> and type this address:</p>
+      <p class="addr"><code id="addr">https://<wbr>parlorcade.github.io/<wbr>parlorcade/<wbr>apps.json</code><button class="btn" id="copy" type="button" hidden>Copy</button></p></li>
+    <li><h3>Install Parlorcade</h3><p>It's now in the Homebrew Channel's list. Open it there, choose <strong>Install</strong>, then <strong>Launch</strong>. When there's a new version, the same button says <strong>Update</strong>.</p></li>
+    <li><h3>Follow the setup</h3><p>Type your RomM server's address, then scan the code on the TV with your phone to pair it. Parlorcade offers to install RetroArch and its emulators for you.</p></li>
+  </ol>
+  <img class="pair" src="img/shelf-pair.webp" width="1440" height="810" loading="lazy" alt="The pairing step: a QR code to scan and the same code in large letters">
+  <p class="after">Stuck? <a href="troubleshooting.html">Troubleshooting</a> covers the usual problems.</p>
+</section>
+
+<section class="band needs" id="questions">
+  <h2>Questions and answers</h2>
+  <dl>
+    <div><dt>Where do games and BIOS files come from?</dt><dd>From your own RomM server, and nowhere else. Parlorcade includes no games or BIOS files. It plays what's in your library, the way a Plex or Jellyfin app does.</dd></div>
+    <div><dt>Why does it need root?</dt><dd>webOS keeps apps out of each other's files. Parlorcade has to put games, emulators and settings where RetroArch can use them, show it the games on your USB drive, and keep running in the background.</dd></div>
+    <div><dt>How does it sign in to RomM?</dt><dd>You approve the TV in RomM, and the TV gets a token you can take back there. Parlorcade never asks for your password.</dd></div>
+  </dl>
+  <p>The <a href="https://github.com/parlorcade/parlorcade#questions-and-answers">README</a> answers more, such as what it changes in RetroArch and how to uninstall it.</p>
+</section>
+
+<section class="band private">
+  <h2>No project accounts, no telemetry</h2>
+  <p>Nothing is sent to the Parlorcade project. The TV talks to your RomM server, to the servers RetroArch and its emulators come from, and to the online services you choose to use. <a href="privacy.html">Everything it connects to</a> is listed.</p>
+</section>
+</main>
+<script>
+{
+  const v = document.querySelector("video"), p = document.getElementById("play");
+  v.controls = false;  // without scripts the player keeps its own controls
+  p.hidden = false;
+  const show = () => {
+    p.classList.toggle("playing", !v.paused);
+    p.querySelector("b").textContent = v.paused ? "Watch the tour" : "Pause";
+    p.querySelector("path").setAttribute("d", v.paused ? "M1 0l17 10L1 20z" : "M2 1h5v18H2zM11 1h5v18h-5z");
+  };
+  v.addEventListener("play", show);
+  v.addEventListener("pause", show);
+  p.addEventListener("click", () => { if (v.paused) v.play(); else v.pause(); });
+  // It starts by itself, unless less motion or less data was asked for.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !(navigator.connection || {}).saveData) v.play().catch(() => {});
+}
+{
+  const b = document.getElementById("copy"), a = document.getElementById("addr");
+  if (navigator.clipboard) {
+    b.hidden = false;
+    b.addEventListener("click", () => navigator.clipboard.writeText(a.textContent).then(() => {
+      b.textContent = "Copied";
+      setTimeout(() => { b.textContent = "Copy"; }, 2000);
+    }, () => getSelection().selectAllChildren(a)));
+  }
+}
+</script>
+<footer>
+  <div class="cols">
+    <p>Parlorcade is free software under the GPL, version 3 or later. It is an unofficial client: not made by, affiliated with or endorsed by the RomM project, LG, RetroArch or RetroAchievements.</p>
+    <ul><li><a href="how-it-works.html">How it works</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="https://github.com/parlorcade/parlorcade/blob/main/CHANGELOG.md">Changes</a></li></ul>
+    <ul><li><a href="https://github.com/parlorcade/parlorcade/issues/new/choose">Report a problem</a></li><li><a href="https://github.com/parlorcade/parlorcade/blob/main/docs/screenshots/README.md">Game credits</a></li><li><a href="https://github.com/parlorcade/parlorcade/blob/main/CONTRIBUTING.md">Contribute</a></li></ul>
+  </div>
+</footer>
+</body>
+</html>

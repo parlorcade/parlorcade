@@ -1,0 +1,78 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Home: the last game played, recently unlocked achievements, and the games on this TV. */
+
+/* ---- The last game ---- */
+#hero { display: flex; gap: 28px; height: 380px; margin: 4px 6px 40px; }
+#resume {
+  flex: 1.6; position: relative; padding: 0; overflow: hidden;
+  text-align: left;
+  border-radius: 24px; color: var(--text); background: var(--board); border: 2px solid var(--line);
+}
+#r-shot {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  image-rendering: pixelated;
+}
+/* No screenshot: the box art, blurred behind and sharp in front */
+.no-shot #r-shot { image-rendering: auto; filter: blur(28px); opacity: .7; }
+body:not(.look-console) .no-shot #r-cover {
+  display: block; position: absolute; z-index: 1; right: 36px; top: 28px; height: calc(100% - 56px);
+  max-width: 45%; object-fit: contain;
+  border-radius: 12px;
+}
+.r-fade {
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(var(--bg-rgb), .95) 10%, rgba(var(--bg-rgb), 0) 72%);
+}
+.r-text {
+  position: absolute; left: 36px; right: 36px; bottom: 30px; display: flex; flex-direction: column;
+  align-items: flex-start; gap: 6px;
+}
+.no-shot .r-text { right: 320px; }
+.r-text .eyebrow { margin: 0; }
+#r-name { font-size: 46px; font-weight: 600; line-height: 1.1; }
+#r-meta { font-size: 21px; color: var(--dim); }
+#r-cover, #spot, #ambient { display: none; }
+
+/* ---- Recently unlocked ---- */
+#hero #unlocks {
+  flex: 1; min-width: 0; margin: 0; padding: 26px 26px 20px; display: flex; flex-direction: column;
+  border-radius: 24px; border: 1px solid var(--line); background: var(--panel);
+}
+#unlocks { margin-bottom: 26px; }
+#unlock-row { display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding: 6px; margin: -6px; }
+#unlocks .rail-head { margin: 0 0 14px 4px; }
+.unlock {
+  flex: 0 0 auto; width: 100%; display: flex; align-items: center; gap: 18px; padding: 10px 12px;
+  text-align: left;
+  color: var(--text); background: none; border: 2px solid transparent; border-radius: 16px;
+}
+.unlock img { width: 68px; height: 68px; border-radius: 10px; flex: 0 0 68px; }
+.u-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.u-text strong {
+  overflow: hidden;
+  font-size: 24px; font-weight: normal; white-space: nowrap; text-overflow: ellipsis;
+}
+.u-text span {
+  overflow: hidden;
+  font-size: 18px; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--dim);
+}
+.u-text em { font: normal 16px var(--mono); color: var(--accent); }
+
+/* ---- The games on this TV ---- */
+/* Home scrolls as one page (Resume, unlocks, then the games); library views scroll the grid. */
+#content.home { display: block; }
+#content.home #browse { display: block; }
+#content.home #grid { overflow: visible; }
+#games-head { display: flex; align-items: baseline; gap: 16px; margin: 0 6px 18px; }
+#games-head h3 { margin: 0; font-size: 32px; font-weight: 500; }
+#games-count { font: 18px var(--mono); letter-spacing: 2px; color: var(--faint); }
+.az-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; min-width: 0; }
+.az-row i { flex: 1; height: 1px; background: var(--line); }
+#az { display: flex; align-items: center; gap: 10px; padding: 8px 20px; font-size: 20px; }
+#az svg {
+  width: 20px; height: 20px;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+#games-head .pill { margin-left: auto; padding: 8px 20px; font-size: 20px; }
+body.look-shelf #games-head, body.look-console #games-head { margin: 0 0 18px; }

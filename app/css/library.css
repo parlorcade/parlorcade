@@ -1,0 +1,139 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Lists of games: their covers (Home's too), the Library's systems, and picking several. */
+
+/* ---- Systems, on the left ---- */
+#libnav {
+  width: 400px; flex: 0 0 400px; padding: 112px 20px 28px 40px; overflow: hidden;
+  border-right: 1px solid var(--line);
+}
+.plat {
+  display: flex; align-items: baseline; width: 100%; padding: 14px 20px; margin-bottom: 4px;
+  text-align: left; font-size: 25px;
+  color: var(--dim); background: none; border: 2px solid transparent; border-radius: 14px;
+}
+.plat .n {
+  margin-left: auto; padding-left: 14px;
+  font: 20px var(--mono); white-space: nowrap;
+  color: var(--faint);
+}
+.plat .n b { color: var(--accent); font-weight: normal; }
+.plat.sel { color: var(--text); background: var(--panel); }
+.plat.home { color: var(--accent); }
+.plat.off { opacity: .55; }  /* a system with no emulator: listed, not playable */
+.rail-head { font: 18px var(--mono); letter-spacing: 3px; color: var(--faint); margin: 26px 22px 12px; }
+/* Once the page has scrolled, the content fades out under the header, so rows slide away beneath
+   the title and tabs instead of through them. Not at the top, where Shelf's banner runs up behind
+   the tabs on purpose. */
+body.scrolled #content, body.lib-scrolled #libnav {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 92px, #000 140px);
+  mask-image: linear-gradient(180deg, transparent 0, transparent 92px, #000 140px);
+}
+/* Without the Library's side list (Online), the covers line up with the header; 6px less than its
+   96, because the grid leaves that much for the focus ring. */
+body.look-shelf #libnav[hidden] + #content:not(.home), body.look-console #libnav[hidden] + #content:not(.home) {
+  padding-left: 90px;
+}
+
+/* ---- Above the games ---- */
+#toolbar { display: flex; align-items: baseline; gap: 24px; margin: 0 0 24px 6px; }
+#title { margin: 0; font-size: 44px; font-weight: 500; }
+#count {
+  flex: 1 1 0; min-width: 140px; overflow: hidden;
+  font: 22px var(--mono); text-overflow: ellipsis; white-space: nowrap;
+  color: var(--faint);
+}
+#toolbar button { flex: none; white-space: nowrap; }
+#ontv {
+  display: flex; align-items: center; gap: 12px; padding: 12px 22px;
+  font-size: 22px;
+  color: var(--dim); background: var(--panel); border: 2px solid var(--line); border-radius: 30px;
+}
+#ontv i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; }
+#ontv.on { color: var(--text); }
+#ontv.on i { background: var(--accent); border-color: var(--accent); }
+#search {
+  width: 380px; padding: 12px 22px;
+  font-size: 24px;
+  color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 30px;
+  outline: none;
+}
+
+/* ---- Games ---- */
+#browse { flex: 1; display: flex; min-height: 0; }
+#grid {
+  flex: 1; overflow: hidden; display: grid; grid-template-columns: repeat(6, 1fr); gap: 34px 28px;
+  align-content: start; padding: 18px 18px 60px; margin: -12px -12px 0; scroll-padding: 18px;
+}
+.card { background: none; border: 0; padding: 0; text-align: left; color: var(--text); min-width: 0; }
+.card .art {
+  position: relative; aspect-ratio: 3 / 4; overflow: hidden; display: grid; place-items: center;
+  border-radius: 16px; background: var(--board); border: 2px solid var(--line);
+  transition: transform .12s, box-shadow .12s;
+}
+.card .art img { width: 100%; height: 100%; object-fit: contain; }
+.card .art .ph { font: 22px var(--mono); color: var(--faint); padding: 20px; text-align: center; }
+.card .t {
+  margin-top: 12px; height: 56px; overflow: hidden;
+  font-size: 22px; line-height: 1.25;
+  color: var(--dim);
+}
+.badge {
+  position: absolute; top: 10px; right: 10px; padding: 4px 10px;
+  font: 16px var(--mono); letter-spacing: 2px;
+  color: var(--bg); background: var(--accent); border-radius: 6px;
+}
+.card .art .queue {
+  position: absolute; top: 10px; left: 10px; padding: 4px 10px;
+  font: 16px var(--mono); letter-spacing: 2px;
+  color: var(--text); background: rgba(var(--bg-rgb), .85); border-radius: 6px;
+}
+#empty { font-size: 28px; color: var(--dim); }
+.card .sys {
+  min-width: 0; max-width: 100%; margin-top: 4px; overflow: hidden;
+  font: 16px var(--mono); white-space: nowrap; text-overflow: ellipsis;
+  color: var(--faint);
+}
+.card .t, .card .sys { position: relative; z-index: 1; }  /* over the shadow of the selected cover */
+.trophy {
+  position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 4px;
+  padding: 3px 9px 3px 6px;
+  font: 15px var(--mono);
+  color: var(--accent); background: rgba(var(--bg-rgb), .85); border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.trophy svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* ---- Letters, on the right ---- */
+#alpha {
+  width: 56px; margin-left: 18px; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 4px 0 40px;
+}
+.letter {
+  flex: 1; max-height: 34px; display: grid; place-items: center; padding: 0;
+  font: 21px var(--mono);
+  color: var(--dim); background: none; border: 2px solid transparent; border-radius: 8px;
+}
+.letter.off { color: var(--line); }
+.letter.cur { color: var(--accent); }
+
+/* ---- Picking several ---- */
+body.selecting .card .art::after {
+  content: ""; position: absolute; top: 10px; left: 10px; width: 40px; height: 40px; box-sizing: border-box;
+  border-radius: 50%; border: 3px solid #fff; background: rgba(0, 0, 0, .35);
+}
+body.selecting .card.picked .art::after {
+  content: "✓"; display: grid; place-items: center;
+  font: 700 24px Arial, sans-serif;
+  border-color: var(--accent); background: var(--accent); color: var(--bg);
+}
+body.selecting .card.picked .art img { opacity: .6; }
+#selbar {
+  position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 9; display: flex;
+  align-items: center; gap: 28px; max-width: 1700px; padding: 14px 16px 14px 32px;
+  font-size: 24px;
+  background: var(--panel); border: 2px solid var(--line); border-radius: 24px; box-shadow: 0 20px 60px #000c;
+}
+#sel-text { white-space: nowrap; }
+#sel-actions { display: flex; gap: 12px; }
+#sel-actions .btn { padding: 14px 24px; font-size: 22px; }
+body.selecting #toast { bottom: 150px; }

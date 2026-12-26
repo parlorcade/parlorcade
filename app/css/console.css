@@ -1,0 +1,100 @@
+/* Copyright (C) 2026 Parlorcade contributors. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Console: square tiles in one row, the selected game behind them, a round dock at the bottom. */
+
+/* ---- Type and header ---- */
+body.look-console { --mono: Outfit, Arial, sans-serif; font-family: Outfit, Arial, sans-serif; }
+body.look-console header { padding: 0 96px; }
+body.look-console .brand strong { font: 600 26px Outfit, sans-serif; letter-spacing: 2px; }
+body.look-console .brand span#device { font: 17px Outfit, sans-serif; letter-spacing: 2px; }
+
+/* ---- Behind everything, and the fade above the dock ---- */
+body.look-console #ambient {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transform: scale(1.08); z-index: 0;
+  opacity: .5; filter: blur(18px);
+}
+body.look-console #main::after {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--bg-rgb), .9) 0%, rgba(var(--bg-rgb), .33) 32%, rgba(var(--bg-rgb), .53) 60%, var(--bg) 92%);
+}
+body.look-console #main::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 210px; z-index: 2;
+  pointer-events: none; background: linear-gradient(180deg, rgba(var(--bg-rgb), 0), var(--bg) 62%);
+}
+
+/* ---- Dock ---- */
+body.look-console #rail {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: auto; flex-direction: row;
+  padding: 0; gap: 22px; z-index: 3;
+  border: 0;
+}
+body.look-console #rail .mark, body.look-console .side span { display: none; }
+body.look-console .side {
+  width: 92px; height: 92px;
+  border-radius: 50%; background: rgba(var(--text-rgb), .12); color: var(--text);
+}
+body.look-console .side svg { width: 40px; height: 40px; stroke-width: 1.8; }
+body.look-console .side.sel { border-color: var(--accent); color: var(--accent); }
+body.look-console .side:focus { transform: scale(1.08); }
+
+/* ---- The last game, and the name of the selected one ---- */
+body.look-console #hero { height: 312px; gap: 48px; align-items: center; margin: 0 0 36px; }
+body.look-console #resume {
+  flex: 0 0 300px; height: 300px;
+  border: 0; border-radius: 22px; background: var(--board);
+}
+body.look-console #resume:focus { box-shadow: none; outline: 6px solid var(--text); outline-offset: 6px; }
+body.look-console #r-shot, body.look-console .r-fade, body.look-console .r-text { display: none; }
+/* cropped like the tiles below it */
+body.look-console #r-cover {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: top;
+}
+body.look-console #spot { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 14px; }
+body.look-console #spot-name { font-size: 64px; font-weight: 600; letter-spacing: -1px; line-height: 1.05; }
+body.look-console #spot-meta { font-size: 25px; color: var(--dim); }
+
+/* ---- Recently unlocked ---- */
+body.look-console #hero #unlocks {
+  flex: 0 0 520px; height: 100%; padding: 20px 20px 14px;
+  border: 0; border-radius: 22px; background: rgba(var(--bg-rgb), .7);
+}
+body.look-console #unlocks .rail-head { margin-bottom: 8px; }
+body.look-console #unlock-row { gap: 2px; }
+body.look-console .unlock { padding: 6px 10px; gap: 14px; }
+body.look-console .unlock img { width: 56px; height: 56px; flex-basis: 56px; }
+body.look-console .u-text strong { font-size: 22px; }
+
+/* ---- Games ---- */
+body.look-console .az-row { flex: 0 0 auto; height: 210px; }  /* as high as the tiles it's between */
+body.look-console .az-row i { display: none; }
+body.look-console #libnav { padding-left: 72px; padding-bottom: 180px; }
+body.look-console #content { padding: 112px 96px 0 64px; }
+body.look-console #grid { padding-bottom: 200px; }
+body.look-console #content.home { padding: 150px 96px 0; }
+body.look-console #content.home #grid {
+  display: flex; flex-wrap: nowrap; gap: 22px; overflow: hidden; padding: 18px 18px 200px;
+  margin: -6px -18px 0; scroll-padding: 18px;
+}
+body.look-console #content.home .card { flex: 0 0 210px; }
+body.look-console #content.home .card .art { aspect-ratio: 1; }
+body.look-console #content.home .card .t, body.look-console #content.home .card .sys { display: none; }
+body.look-console .card .art { border: 0; border-radius: 18px; }
+body.look-console .card .art img { object-fit: cover; }
+body.look-console .card:focus .art {
+  transform: none;
+  box-shadow: none; outline: 5px solid var(--text); outline-offset: 5px;
+}
+
+/* ---- Buttons, panels and messages ---- */
+body.look-console #selbar { bottom: 160px; }  /* above the dock */
+body.look-console #toast { bottom: 170px; }  /* above the dock */
+body.look-console.selecting #toast { bottom: 270px; }
+body.look-console .btn {
+  border-radius: 40px; border: 2px solid rgba(var(--text-rgb), .25); background: none;
+}
+body.look-console .btn.primary {
+  background: rgba(var(--text-rgb), .16); border-color: rgba(var(--text-rgb), .6);
+}
+body.look-console .panel { border-radius: 30px; }
+body.look-console #detail { background: rgba(var(--bg-rgb), .94); }

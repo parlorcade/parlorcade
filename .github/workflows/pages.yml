@@ -1,0 +1,56 @@
+name: Website
+# Publishes the website, which is also the Homebrew Channel repository: site/
+# and docs/ as pages, with the latest release's app list and package. Runs
+# when a release is promoted from pre-release, and when the site or docs change.
+#
+# Off until the repository variable PAGES is "on" (Settings > Secrets and
+# variables > Actions > Variables) and Settings > Pages has "GitHub Actions" as
+# its source. A Pages site is public even when the repository is private.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/**", "app/fonts/**", "app/largeIcon.png", "tools/build-site.py", ".github/workflows/pages.yml"]
+  release:
+    types: [released]  # not pre-releases
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # A release event runs on its tag, and GitHub Pages only takes main. So start
+  # this workflow again, there.
+  promoted:
+    if: vars.PAGES == 'on' && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+  publish:
+    if: vars.PAGES == 'on' && github.event_name != 'release'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          ref: main
+      - name: The latest release's Homebrew Channel files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --dir repo --pattern apps.json --pattern manifest.json --pattern '*.ipk'
+      - run: python3 tools/build-site.py _site repo
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5

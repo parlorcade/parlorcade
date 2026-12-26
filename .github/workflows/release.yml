@@ -1,0 +1,66 @@
+name: Release
+# Push a tag like v2026.12.1 to build that version. It's published as a
+# pre-release, which TVs aren't offered. Once it has been tried on a TV,
+# promoting it makes the same files the latest release (see CONTRIBUTING.md),
+# and the Website workflow offers it to TVs.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          fetch-depth: 0  # the branches too, to see which one the tag is on
+      - run: tools/check-release.sh "$GITHUB_REF_NAME" > notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: notes
+          path: notes.md
+  checks:
+    uses: ./.github/workflows/ci.yml
+  build:
+    needs: [tag, checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: 22
+      - run: npm install -g @webos-tools/cli@3.2.6
+      - run: VERSION="${GITHUB_REF_NAME#v}" tools/build.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        with:
+          name: release
+          path: |
+            dist/*.ipk
+            dist/*.ipk.sha256
+            dist/repo/apps.json
+            dist/repo/manifest.json
+  # On its own, so that nothing installed for the build can publish.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: notes
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          name: release
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+            --title "Parlorcade ${GITHUB_REF_NAME#v}" --notes-file notes.md \
+            dist/*.ipk dist/*.ipk.sha256 dist/repo/apps.json dist/repo/manifest.json
