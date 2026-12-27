@@ -14,6 +14,7 @@ import hashlib, html, json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GITHUB = "https://github.com/parlorcade/parlorcade/blob/main/"
+SITE = "https://parlorcade.github.io/parlorcade/"
 DOCS = {"troubleshooting": "Fixes for the things most likely to go wrong with Parlorcade on an LG TV.",
         "tested-tvs": "The LG TVs Parlorcade is known to run on, and what a TV needs.",
         "how-it-works": "The parts of Parlorcade on the TV, where files go, and how sync works.",
@@ -98,6 +99,7 @@ def check(out):
         ids = re.findall(r'\sid="([^"]+)"', text)
         bad += [f"{name}: id {i} is used twice" for i in set(ids) if ids.count(i) > 1]
         for url in re.findall(r'\s(?:href|src|poster)="([^"]+)"', text):
+            url = url.removeprefix(SITE)
             if re.match(r"https?:|data:", url):
                 continue
             path, _, frag = html.unescape(url).partition("#")
@@ -115,6 +117,9 @@ def check_repo(out):
     ipk = os.path.join(out, os.path.basename(man["ipkUrl"]))
     if apps["packages"][0]["manifest"] != man:
         return ["apps.json and manifest.json disagree"]
+    about = apps["packages"][0].get("fullDescriptionUrl")  # releases up to 2026.12.7 have none
+    if about and not os.path.exists(os.path.join(out, os.path.basename(about))):
+        return [f"the Homebrew Channel's description, {about}, is missing"]
     if not os.path.exists(ipk) or hashlib.sha256(open(ipk, "rb").read()).hexdigest() != man["ipkHash"]["sha256"]:
         return ["the package is missing or doesn't match its checksum"]
     return []

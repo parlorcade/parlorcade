@@ -4,7 +4,7 @@
 #
 # Build the installable package, dist/<app id>_<version>_all.ipk, with the TV
 # app and the service inside, plus a Homebrew Channel repository for it
-# (dist/repo: apps.json, manifest.json, the package and its icon).
+# (dist/repo: apps.json, manifest.json, the package, its icon and description).
 #
 #   tools/build.sh                         version from the git tag, else appinfo.json
 #   VERSION=2026.12.1 tools/build.sh       a version of your own
@@ -67,6 +67,7 @@ IPK=$DIST/${PKG_ID}_${VERSION}_all.ipk
 [ -f "$IPK" ] || { echo "ares-package made no $IPK" >&2; ls "$DIST" >&2; exit 1; }
 cp "$IPK" "$DIST/repo/"
 cp "$HERE/app/largeIcon.png" "$DIST/repo/icon.png"
+cp "$HERE/site/homebrew-channel.html" "$DIST/repo/"
 
 TITLE=$TITLE python3 - "$DIST/repo" "$IPK" "$VERSION" "$REPO_URL" "$PKG_ID" <<'PY'
 import hashlib, json, os, sys
@@ -85,6 +86,9 @@ json.dump(manifest, open(f"{repo}/manifest.json", "w"), indent=2)
 apps = {"paging": {"page": 1, "count": 1, "maxPage": 1, "itemsTotal": 1,
                    "prevUrl": None, "nextUrl": None},
         "packages": [{"id": app_id, "title": manifest["title"], "iconUri": manifest["iconUri"],
+                      # What the Homebrew Channel shows on the app's page. It doesn't use appDescription.
+                      "shortDescription": "Play the games on your own RomM server, with your saves kept in sync.",
+                      "fullDescriptionUrl": f"{url}/homebrew-channel.html",
                       "manifestUrl": f"{url}/manifest.json", "manifest": manifest}]}
 json.dump(apps, open(f"{repo}/apps.json", "w"), indent=2)
 open(f"{ipk}.sha256", "w").write(f"{manifest['ipkHash']['sha256']}  {os.path.basename(ipk)}\n")
