@@ -8,8 +8,9 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # the newest that GitHub has Python 3.8 for
     strategy:
+      fail-fast: false
       matrix:
         # What LG ships: 3.8 on webOS 7 and 8, 3.10 on 9 and 10, 3.12 on 11.
         python: ["3.8", "3.10", "3.12"]
