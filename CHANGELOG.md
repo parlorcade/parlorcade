@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **The Homebrew Channel describes Parlorcade on its page:** what it does, what it needs and how to remove it. Before, it said there was no description.
+
 ## 2026.12.7
 
 - **The app has a new ID**, `io.github.parlorcade.webos`, to match how webOS Homebrew names apps. A TV sees it as a different app, so 2026.12.6 won't be offered this version. If you installed 2026.12.6, choose **This TV → Remove Parlorcade** first, then install this one. Your saves stay on the TV, and you choose whether your games do.
