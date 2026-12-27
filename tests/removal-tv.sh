@@ -6,7 +6,7 @@
 # ARM computer (the installer refuses others). Privileged, for the drive's
 # mounts; nothing outside the container is touched.
 #   tests/removal-tv.sh
-#   PYTHON=3.8 tests/removal-tv.sh     with the Python of webOS 7 and 8
+#   PYTHON=3.8 tests/removal-tv.sh     with the Python of webOS 8
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 for s in delete keep uninstalled restarted setup full again new; do

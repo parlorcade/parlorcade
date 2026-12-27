@@ -33,7 +33,7 @@ Parlorcade runs as root on the TV. It has been tested on two models, both on web
 ## What you need
 
 - **A rooted LG TV with the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel).** See whether yours can be rooted at [CanI.RootMy.TV](https://cani.rootmy.tv). Rooting is at your own risk: LG doesn't support it, and a firmware update can undo it.
-- **webOS 11.** That's what it has been tested on. webOS 7 to 10 is experimental: nobody has tried it on a TV yet. webOS 6 and older won't work, and neither will a TV without an ARM processor.
+- **webOS 11.** That's what it has been tested on. webOS 8 to 10 is experimental: nobody has tried it on a TV yet. webOS 7 and older aren't supported yet, and a TV without an ARM processor won't work.
 - **RomM 5.5 or newer**, somewhere the TV can reach, and an account that may add devices.
 - **Somewhere to put games.** LG TVs have little storage of their own, so a USB drive helps.
 
@@ -49,7 +49,7 @@ Before you start, back up your RetroArch saves and settings if you'd miss them. 
    https://parlorcade.github.io/parlorcade/apps.json
    ```
 
-2. Go back to the list, open **Parlorcade** and choose **Install**, then **Launch**.
+2. Go back to the list. Parlorcade is at the very end of it, not in alphabetical order. Open it and choose **Install**, then **Launch**.
 3. Follow the setup. It asks for your RomM address, has you approve the TV in RomM, and connects RetroArch.
 
 After that, Parlorcade is the last icon in the row of apps on the TV's Home screen.

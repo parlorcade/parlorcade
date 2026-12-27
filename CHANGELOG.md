@@ -4,8 +4,9 @@ Versions are year.month.release.
 
 ## Unreleased
 
-- **webOS 7 or newer is needed.** webOS 5 and 6 were called experimental, but their Python is too old to run Parlorcade. The installer now says so.
-- **webOS 7 and 8: USB drives keep working in RetroArch** after one is unplugged or another is added.
+- **webOS 8, 9 and 10: Parlorcade starts.** LG leaves parts of Python out of these versions, and Parlorcade needed two of them.
+- **webOS 8: USB drives keep working in RetroArch** after one is unplugged or another is added.
+- **webOS 5, 6 and 7 aren't supported yet.** They were called experimental, but Parlorcade can't run on the Python LG ships there. The installer now says so.
 - **The Homebrew Channel describes Parlorcade on its page:** what it does, what it needs and how to remove it. Before, it said there was no description.
 
 ## 2026.12.7

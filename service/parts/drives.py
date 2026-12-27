@@ -2,13 +2,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Where games, emulators, BIOS files and artwork go: the USB drive or the TV, and making
 the drive visible to RetroArch."""
-import filecmp, json, os, re, shutil, time
+import json, os, re, shutil, time
 
 from . import common, firmware, installs, playing
 
 
 class StorageMissing(Exception):
     pass
+
+
+def same_content(a, b):
+    """filecmp.cmp(a, b, shallow=False), which webOS 9 and 10 leave out of their Python."""
+    if os.path.getsize(a) != os.path.getsize(b):
+        return False
+    with open(a, "rb") as f, open(b, "rb") as g:
+        while True:
+            x = f.read(1 << 20)
+            if x != g.read(1 << 20):
+                return False
+            if not x:
+                return True
 
 
 # The folder on a games drive.
@@ -335,7 +348,7 @@ def copy_over(src, dst, ours, done):
             done.add(rel)
             continue
         os.makedirs(os.path.dirname(b), exist_ok=True)
-        if not (os.path.isfile(b) and filecmp.cmp(a, b, shallow=False)):
+        if not (os.path.isfile(b) and same_content(a, b)):
             if os.path.lexists(b + ".part"):
                 os.remove(b + ".part")
             shutil.copyfile(a, b + ".part")

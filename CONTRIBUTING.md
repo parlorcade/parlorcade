@@ -74,6 +74,7 @@ They're plain scripts without a bundler, loaded one after another by `index.html
 | `achievements.py`, `netplay.py`, `screensaver.py` | One each |
 | `appapi.py`, `setup.py` | What the TV app can ask for; setup, This TV and the report |
 | `relay.py` | The HTTP server: the app's requests, and Cloud Sync passed on to RomM |
+| `leftout.py` | Stand-ins for two Python modules that webOS 8 lacks and `relay.py` needs |
 | `saves.py` | Sending new saves to RomM when RetroArch has closed |
 | `aside.py` | Whose saves are on the TV, and the ones set aside for other accounts |
 | `removal.py` | Remove Parlorcade |
@@ -83,7 +84,7 @@ They call each other by file name (`drives.storage_root()`), never `from … imp
 ## Rules of the house
 
 - **The app is ES5.** It runs in the TV's own browser engine, which on older TVs is old: `var`, `function`, no arrow functions, classes, `let`/`const` or template strings. Every top-level name must be declared once (`tools/check-app.js` refuses a build otherwise).
-- **The service is standard-library Python**, nothing to install: TVs have Python 3 but no pip. CI runs the tests on the versions LG ships: 3.8 (webOS 7 and 8), 3.10 (webOS 9 and 10) and 3.12 (webOS 11).
+- **The service is standard-library Python**, nothing to install: TVs have Python 3 but no pip. CI runs the tests on the versions LG ships: 3.8 (webOS 8), 3.10 (webOS 9 and 10) and 3.12 (webOS 11). LG also leaves modules out; `LeftOut` in `tests/test_service.py` lists the ones found so far.
 - **Scripts are POSIX `sh`** (BusyBox on the TV), not bash.
 - **Anything from the server is untrusted:** names go through `safe_name`, paths through `inside`, RetroArch settings through `cfg_value`, downloads through `save_to`.
 - **Outside `/var/lib/parlorcade`, write as RetroArch, not root:** inside `with common.as_retroarch():`. Other programs can write to those folders too.

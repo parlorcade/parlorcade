@@ -34,10 +34,10 @@ Amiga CD32 shows a plain gray screen if its two BIOS files have names the emulat
 
 ## What a TV needs
 
-- **webOS 11, to be safe.** That's all it has been tried on. webOS 7 to 10 is experimental: the service's own tests pass on the Python versions LG ships there, but nobody has tried it on such a TV. LG calls these versions webOS 22 to 25 as well. webOS 6 and older won't work, because their Python is too old, and the installer says so. Reports from webOS 7 to 10 are very welcome.
+- **webOS 11, to be safe.** That's all it has been tried on. webOS 8 to 10 is experimental: Parlorcade installs and starts on virtual TVs with LG's own webOS 8, 9 and 10, but nobody has played a game on such a TV yet. LG calls these versions webOS 23 to 25 as well. webOS 7 and older aren't supported yet, because the Python LG ships there is too old or lacks too much, and the installer says so. Reports from webOS 8 to 10 are very welcome.
 - **Root and the Homebrew Channel.** Whether a TV can be rooted depends on its model and firmware; see [CanI.RootMy.TV](https://cani.rootmy.tv).
 - **An ARM processor that runs 32-bit ARM programs.** RetroArch for webOS and its emulators are only built as 32-bit ARM programs. LG's TVs run them even with a 64-bit kernel; the installer stops with an error on a TV that can't.
-- **Python 3.8 or newer with its `ssl`, `zlib` and `ctypes` modules**, which webOS ships on the TVs above. The installer checks for these too.
+- **Python 3.8 or newer that can use the network**, which webOS has from version 8 on. The installer checks for it too.
 - **Memory:** 1.2 GB has been enough.
 
 How well games play depends on the chip. In the scripted test, 8- and 16-bit systems, PlayStation, Nintendo 64 and arcade games ran at or close to full speed on both TVs. Saturn, Nintendo DS, Jaguar, 3DO, CD-i, PC-FX and the DOS game were too much for the slower one.

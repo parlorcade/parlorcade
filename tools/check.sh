@@ -15,6 +15,7 @@ else
 fi
 python3 "$HERE/tools/check-old-css.py"   # older TVs
 python3 -m unittest discover -s "$HERE/tests"
+PARLORCADE_TEST_LEFT_OUT=1 python3 -m unittest discover -s "$HERE/tests"   # without the modules LG leaves out
 SITE=$(mktemp -d)
 trap 'rm -rf "$SITE"' EXIT
 python3 "$HERE/tools/build-site.py" "$SITE" >/dev/null   # stops on a broken link

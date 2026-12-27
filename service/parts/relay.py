@@ -5,7 +5,7 @@ RetroArch's Cloud Sync passed on to RomM."""
 import hashlib, json, os, re, stat, sys
 import urllib.error, urllib.parse, urllib.request
 
-from . import appapi, aside, common, drives
+from . import appapi, aside, common, drives, leftout
 
 
 def app_origin_ok(origin):
@@ -176,6 +176,7 @@ _serving = []
 
 def start_relay():
     """Listen for the app and RetroArch, once. OSError while something else has the port."""
+    leftout.fill()
     import http.server, threading
     if _serving:
         return

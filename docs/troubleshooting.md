@@ -8,7 +8,9 @@ If something was working and stopped, turn the TV off at the wall for ten second
 
 ### The Homebrew Channel doesn't list Parlorcade
 
-Check the address under **Repositories** in the Homebrew Channel's settings, letter by letter:
+Look at the very end of the list: apps from an added repository come last, not in alphabetical order.
+
+Not there? Check the address under **Repositories** in the Homebrew Channel's settings, letter by letter:
 
 ```text
 https://parlorcade.github.io/parlorcade/apps.json
@@ -28,8 +30,7 @@ The line under the title says what stopped it.
 | --- | --- |
 | needs root (Homebrew Channel) | Open the Homebrew Channel's settings: root status should say ok. A TV can lose root after a firmware update, and then has to be rooted again. |
 | this TV's processor isn't ARM, or can't run 32-bit ARM programs | RetroArch for webOS can't run on this TV, so Parlorcade can't either. |
-| this TV's webOS is too old | Parlorcade needs webOS 7 (also called webOS 22) or newer. |
-| python3 is missing ssl/zlib | This TV's webOS lacks something Parlorcade needs. |
+| this TV's webOS is too old | Parlorcade needs webOS 8 (also called webOS 23) or newer. |
 | service didn't start | Choose **Try again**, then restart the TV. If it's the same, please report it. |
 
 **Report this TV** on that screen makes a filled-in report to scan with your phone. Those reports are how we learn which TVs work.

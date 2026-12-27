@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Unit tests for the service's guards and file handling. Standard library
 only, like the service; no TV needed:  python3 -m unittest discover -s tests"""
-import builtins, contextlib, copy, hashlib, importlib.util, json, os, re, shutil, socket, stat, struct, sys, tempfile, threading, time, types, unittest, zlib
+import builtins, contextlib, copy, hashlib, importlib.util, json, os, re, shutil, socket, stat, struct, subprocess, sys, tempfile, threading, time, types, unittest, zlib
 import urllib.request, urllib.error, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,14 +29,21 @@ def free_port():
         return s.getsockname()[1]
 
 
+# PARLORCADE_TEST_LEFT_OUT=1: run everything without the modules LG leaves out
+# of its Python, on webOS 8 (the first two) and on webOS 9 and 10 (filecmp).
+if os.environ.get("PARLORCADE_TEST_LEFT_OUT") == "1":
+    for name in ("html", "socketserver", "filecmp"):
+        sys.modules[name] = None
+
 HOME = tempfile.mkdtemp(prefix="parlorcade-test-")
 APPS = tempfile.mkdtemp(prefix="parlorcade-app-")
 PORT = free_port()
 os.environ.update(PARLORCADE_HOME=HOME, PARLORCADE_APP_DIR=APPS, PARLORCADE_PREVIEW="1",
                   PARLORCADE_RELAY_PORT=str(PORT), PARLORCADE_GAMES=os.path.join(HOME, "roms"))
 sys.path.insert(0, SERVICE)
-from parts import (achievements, appapi, aside, common, drives, emulators, firmware, installs, netplay, playing, relay,
+from parts import (achievements, appapi, aside, common, drives, emulators, firmware, installs, leftout, netplay, playing, relay,
                    removal, retroarch, saves, screensaver, server, setup)  # noqa: E402
+leftout.fill()  # some tests have a server of their own
 common.log = lambda msg: None  # keep test output quiet
 installs.print = lambda *a: None
 
@@ -69,6 +76,14 @@ class Names(unittest.TestCase):
         self.assertRegex(server.server_key("https://romm.example:8443/"), r"^romm\.example_8443_-[0-9a-f]{10}$")
         urls = ["https://a.b", "http://a.b", "https://a.b:80", "https://a.b/80", "https://" + "x" * 90 + ".b", "https://" + "x" * 90 + ".c"]
         self.assertEqual(len({server.server_key(u) for u in urls}), len(urls))
+
+
+class LeftOut(unittest.TestCase):
+    def test_same_content(self):
+        d = tempfile.mkdtemp(dir=HOME)
+        for n, t in (("a", "x" * 9), ("b", "x" * 9), ("c", "x" * 8 + "y"), ("d", "x")):
+            write(os.path.join(d, n), t)
+        self.assertEqual([drives.same_content(os.path.join(d, "a"), os.path.join(d, n)) for n in "bcd"], [True, False, False])
 
 
 class Lan(unittest.TestCase):

@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # What LG ships: 3.8 on webOS 7 and 8, 3.10 on 9 and 10, 3.12 on 11.
+        # What LG ships: 3.8 on webOS 8, 3.10 on 9 and 10, 3.12 on 11.
         python: ["3.8", "3.10", "3.12"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
