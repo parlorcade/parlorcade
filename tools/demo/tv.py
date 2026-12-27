@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "service"))
 sys.dont_write_bytecode = True
 from parts import achievements, appapi, common, drives, emulators, installs, main, netplay, playing, retroarch, server  # noqa: E402
 
-common.VERSION = "2026.12.6"
+common.VERSION = "2026.12.7"
 server.device_identifier = lambda: "parlorcade-demo-tv"
 
 # Installed on the pretend TV, last played first: file name, hours, days ago.

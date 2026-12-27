@@ -29,7 +29,7 @@ def _build_file(name, default):
 
 
 VERSION = _build_file("VERSION", "dev")
-APP_ID = os.environ.get("PARLORCADE_APP_ID") or _build_file("APP_ID", "io.github.parlorcade")
+APP_ID = os.environ.get("PARLORCADE_APP_ID") or _build_file("APP_ID", "io.github.parlorcade.webos")
 UA = f"parlorcade/{VERSION}"
 # Preview: serve only the app API (setup screens), for testing next to a live
 # service. No claiming, no healing, no RetroArch changes, no downloads.
