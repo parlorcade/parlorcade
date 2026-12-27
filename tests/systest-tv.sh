@@ -7,7 +7,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 for s in results button killed; do
-	docker run --rm --init -v "$HERE:/src:ro" python:3.12-slim python3 -B /src/tests/systest_tv.py "$s" &
+	docker run --rm --init -v "$HERE:/src:ro" "python:${PYTHON:-3.12}-slim" python3 -B /src/tests/systest_tv.py "$s" &
 	eval "p_$s=$!"
 done
 bad=0

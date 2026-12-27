@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **webOS 7 or newer is needed.** webOS 5 and 6 were called experimental, but their Python is too old to run Parlorcade. The installer now says so.
+- **webOS 7 and 8: USB drives keep working in RetroArch** after one is unplugged or another is added.
 - **The Homebrew Channel describes Parlorcade on its page:** what it does, what it needs and how to remove it. Before, it said there was no description.
 
 ## 2026.12.7

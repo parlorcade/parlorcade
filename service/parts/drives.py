@@ -126,7 +126,9 @@ def ensure_jail_mount():
     if not os.path.ismount(JAIL + "/tmp"):
         return  # jail not set up yet; checked again on the next tick
     for target in sorted(our_mounts()["ours"], reverse=True):  # what's inside another first
-        mnt = target[len(JAIL):].removesuffix("/" + DRIVE_DIR.split("/")[0])
+        mnt, ours = target[len(JAIL):], "/" + DRIVE_DIR.split("/")[0]
+        if mnt.endswith(ours):
+            mnt = mnt[:-len(ours)]
         if not os.path.ismount(mnt):  # unplugged: holding on to it may be why it comes back under another letter
             try:
                 let_go(target)

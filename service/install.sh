@@ -28,7 +28,9 @@ arm* | aarch64) ;;
 esac
 [ -e /lib/ld-linux.so.3 ] || [ -e /lib/ld-linux-armhf.so.3 ] ||
 	{ echo "error: this TV can't run 32-bit ARM programs, which RetroArch for webOS is"; exit 1; }
-command -v python3 >/dev/null 2>&1 || { echo "error: this TV has no python3"; exit 1; }
+# webOS 7 has Python 3.8. webOS 5 and 6 have an older one, which can't read the service.
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null ||
+	{ echo "error: this TV's webOS is too old. Parlorcade needs webOS 7 (also called webOS 22) or newer, which has Python 3.8"; exit 1; }
 python3 -c 'import ssl, zlib, ctypes' 2>/dev/null || { echo "error: python3 is missing ssl/zlib"; exit 1; }
 
 # The app unpacks owned by the build machine's user with world-writable

@@ -28,7 +28,8 @@ The line under the title says what stopped it.
 | --- | --- |
 | needs root (Homebrew Channel) | Open the Homebrew Channel's settings: root status should say ok. A TV can lose root after a firmware update, and then has to be rooted again. |
 | this TV's processor isn't ARM, or can't run 32-bit ARM programs | RetroArch for webOS can't run on this TV, so Parlorcade can't either. |
-| this TV has no python3, or python3 is missing ssl/zlib | This TV's webOS lacks something Parlorcade needs. |
+| this TV's webOS is too old | Parlorcade needs webOS 7 (also called webOS 22) or newer. |
+| python3 is missing ssl/zlib | This TV's webOS lacks something Parlorcade needs. |
 | service didn't start | Choose **Try again**, then restart the TV. If it's the same, please report it. |
 
 **Report this TV** on that screen makes a filled-in report to scan with your phone. Those reports are how we learn which TVs work.
