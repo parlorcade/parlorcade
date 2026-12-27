@@ -25,7 +25,7 @@ if [ -z "${VERSION:-}" ]; then
 fi
 echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' ||
 	{ echo "version $VERSION: needs three numbers without leading zeros, like 2026.12.0" >&2; exit 1; }
-APP_ID=${APP_ID:-io.github.parlorcade}
+APP_ID=${APP_ID:-io.github.parlorcade.webos}
 REPO_URL=${REPO_URL:-https://parlorcade.github.io/parlorcade}
 if [ "${PREVIEW:-0}" = 1 ]; then
 	PKG_ID=$APP_ID.preview; TITLE="Parlorcade (preview)"; PORT=8766; DIST=$HERE/dist/preview

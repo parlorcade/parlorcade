@@ -9,7 +9,7 @@ set -eu
 [ $# -ge 1 ] || { sed -n '4,7s/^# \{0,1\}//p' "$0"; exit 1; }
 HOST=$1; shift
 for a in "$@"; do case $a in *[!A-Za-z0-9-]*) echo "not an option or system: $a" >&2; exit 1 ;; esac; done
-APP=/media/developer/apps/usr/palm/applications/io.github.parlorcade/service
+APP=/media/developer/apps/usr/palm/applications/io.github.parlorcade.webos/service
 code=0
 ssh "$HOST" "python3 -B $APP/systest.py $*" || code=$?
 case " $* " in *" --list "*) exit $code ;; esac

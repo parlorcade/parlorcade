@@ -126,7 +126,7 @@ The app can run in a desktop browser at 1920×1080 against a service, either one
 ssh -N -L 18765:127.0.0.1:8765 root@<tv>
 ```
 
-Then, in a copy of `app/`, add a `version.js` that says `window.PARLORCADE_BUILD = {"version": "dev", "port": 18765, "preview": false, "appId": "io.github.parlorcade"};`, copy the TV's `key.js` from the installed app's folder next to it, and serve the folder on `127.0.0.1` (for example `python3 -m http.server -b 127.0.0.1 8790`).
+Then, in a copy of `app/`, add a `version.js` that says `window.PARLORCADE_BUILD = {"version": "dev", "port": 18765, "preview": false, "appId": "io.github.parlorcade.webos"};`, copy the TV's `key.js` from the installed app's folder next to it, and serve the folder on `127.0.0.1` (for example `python3 -m http.server -b 127.0.0.1 8790`).
 
 **On your computer**, with a preview service that only answers the app (no claiming, no downloads, no RetroArch changes):
 
@@ -142,8 +142,8 @@ It writes `key.js` into `PARLORCADE_APP_DIR` itself. Setup screens that need the
 You need `ares-package` from the [webOS CLI](https://www.npmjs.com/package/@webos-tools/cli) (`npm install -g @webos-tools/cli@3.2.6`).
 
 ```sh
-tools/build.sh                 # dist/io.github.parlorcade_<version>_all.ipk
-PREVIEW=1 tools/build.sh       # io.github.parlorcade.preview: installs next to the real app
+tools/build.sh                 # dist/io.github.parlorcade.webos_<version>_all.ipk
+PREVIEW=1 tools/build.sh       # io.github.parlorcade.webos.preview: installs next to the real app
 ```
 
 `PREVIEW=1` is for working on the app's screens. It pairs with RomM as a device of its own, "(preview)", and never installs games or touches RetroArch. It has nothing to do with a **pre-release** on GitHub (below), which is the real app, complete, waiting to be tried.
@@ -152,7 +152,7 @@ Copy the package to the TV's `/tmp` and install it as root over SSH:
 
 ```sh
 luna-send -n 30 -w 90000 luna://com.webos.appInstallService/dev/install \
-  '{"id":"io.github.parlorcade","ipkUrl":"/tmp/io.github.parlorcade_<version>_all.ipk","subscribe":true}' </dev/null
+  '{"id":"io.github.parlorcade.webos","ipkUrl":"/tmp/io.github.parlorcade.webos_<version>_all.ipk","subscribe":true}' </dev/null
 ```
 
 then open the app: it installs or updates the service itself.

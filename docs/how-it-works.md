@@ -151,7 +151,7 @@ If the TV restarts before that, nothing of Parlorcade's runs any more. RetroArch
 To have RetroArch put back at once, run this as root before uninstalling:
 
 ```sh
-sh /media/developer/apps/usr/palm/applications/io.github.parlorcade/service/uninstall.sh
+sh /media/developer/apps/usr/palm/applications/io.github.parlorcade.webos/service/uninstall.sh
 ```
 
 What stays behind does nothing by itself: `/var/lib/parlorcade`, which only root can read and which still holds the TV's sign-in to RomM, three small files with `parlorcade` in their names under `/var/luna-service2-dev` (the screensaver permission) and, after such a restart, the broken link `/var/lib/webosbrew/init.d/60-parlorcade` and the log `/var/lib/webosbrew/parlorcade-boot.log`. To sign the TV out, delete it from your devices in RomM. These can be deleted by hand, as can `/media/developer/parlorcade` and `parlorcade` on the drive, which hold games.

@@ -54,7 +54,7 @@ put_back() {
 U="$D/.config/parlorcade-undo"
 # Only when it's certain: the Homebrew Channel shows up in the same folder, so
 # other apps can be seen from here, and Parlorcade doesn't.
-if [ -z "$ROM" ] && [ -f "$U" ] && [ -d "$D/../org.webosbrew.hbchannel" ] && [ ! -d "$D/../io.github.parlorcade" ]; then
+if [ -z "$ROM" ] && [ -f "$U" ] && [ -d "$D/../org.webosbrew.hbchannel" ] && [ ! -d "$D/../io.github.parlorcade.webos" ]; then
 	put_back && exec "$D/retroarch" "$@"
 	exec "$D/retroarch.bin" "$@"
 fi

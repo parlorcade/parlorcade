@@ -18,7 +18,7 @@ if not os.path.exists("/.dockerenv"):
     sys.exit("this changes system folders: run it through removal-tv.sh")
 WHAT = sys.argv[1]
 APPS = "/media/developer/apps/usr/palm/applications"
-APP, RAPP = APPS + "/io.github.parlorcade", APPS + "/com.retroarch.webos"
+APP, RAPP = APPS + "/io.github.parlorcade.webos", APPS + "/com.retroarch.webos"
 RA, BASE, HOOK = RAPP + "/.config/retroarch", "/var/lib/parlorcade", "/var/lib/webosbrew/init.d/60-parlorcade"
 LOG = "/var/lib/webosbrew/parlorcade-boot.log"
 JAIL, DRIVE = "/var/palm/jail/com.retroarch.webos/tmp", "/tmp/usb/sda/sda1"
@@ -162,7 +162,7 @@ def install_app():
     shutil.copytree("/src/app", APP, dirs_exist_ok=True)
     shutil.copytree("/src/service", APP + "/service", dirs_exist_ok=True)
     put(APP + "/service/VERSION", "2026.12.9\n")
-    put(APP + "/service/APP_ID", "io.github.parlorcade\n")
+    put(APP + "/service/APP_ID", "io.github.parlorcade.webos\n")
     out = sh(f"sh {APP}/service/install.sh")
     ok(out.strip().endswith("ok 2026.12.9"), "install: " + out)
 
