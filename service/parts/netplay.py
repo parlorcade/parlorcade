@@ -300,7 +300,7 @@ def parse_address(text):
 
 
 def netplay_launch(rom_id, token, mode, room=None, password="", home=False, address=None):
-    held = aside.held()
+    held = aside.held() or drives.tools_moving()
     if held:
         raise RuntimeError(held)
     with common.LOCK:

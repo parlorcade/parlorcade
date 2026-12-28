@@ -6,10 +6,11 @@
 # ARM computer (the installer refuses others). Privileged, for the drive's
 # mounts; nothing outside the container is touched.
 #   tests/removal-tv.sh
+#   PYTHON=3.8 tests/removal-tv.sh     with the Python of webOS 8
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 for s in delete keep uninstalled restarted setup full again new; do
-	docker run --rm --privileged -v "$HERE:/src:ro" python:3.12-slim python3 /src/tests/removal_tv.py "$s" &
+	docker run --rm --privileged -v "$HERE:/src:ro" "python:${PYTHON:-3.12}-slim" python3 /src/tests/removal_tv.py "$s" &
 	eval "p_$s=$!"
 done
 bad=0

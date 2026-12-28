@@ -99,7 +99,7 @@ def check(out):
         ids = re.findall(r'\sid="([^"]+)"', text)
         bad += [f"{name}: id {i} is used twice" for i in set(ids) if ids.count(i) > 1]
         for url in re.findall(r'\s(?:href|src|poster)="([^"]+)"', text):
-            url = url.removeprefix(SITE)
+            url = url[len(SITE):] if url.startswith(SITE) else url
             if re.match(r"https?:|data:", url):
                 continue
             path, _, frag = html.unescape(url).partition("#")

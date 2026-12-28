@@ -282,7 +282,7 @@ if not os.path.exists(CORE):
     code = f"import sys; sys.path.insert(0, {BASE!r}); from parts import common, firmware; firmware.note_added('cores', 'mgba_libretro.so', common.mark({CORE!r}))"
     subprocess.run([sys.executable, "-c", code], check=True)
 ok(list(json.loads(read(BASE + "/added.json"))["cores"]) == ["mgba_libretro.so"], "the emulator is recorded")
-if WHAT not in ("uninstalled", "again"):
+if WHAT != "again":
     if WHAT == "full":  # as if the TV filled up after they were moved to the drive
         for n in ("cores", "system", "thumbnails"):
             os.makedirs(f"{RA}/{n}", exist_ok=True)
@@ -401,7 +401,7 @@ ok(read(RA + "/saves/Game.srm") == "precious", "saves stay")
 ok(read(DRIVE + "/holiday.jpg") == "photo", "other files on the drive stay")
 ok(os.path.exists(RA + "/playlists/Mine.lpl"), "other playlists stay")
 for n in ("cores", "system", "thumbnails"):
-    there = os.path.isdir(f"{RA}/{n}") or (n == "thumbnails" and WHAT in ("uninstalled", "again"))  # the game has none
+    there = os.path.isdir(f"{RA}/{n}") or (n == "thumbnails" and WHAT == "again")  # the game has none
     ok(there and not os.path.islink(f"{RA}/{n}"), f"{n}/ is a real folder")
 home = DRIVE + "/parlorcade" if WHAT == "full" else RA
 ok(os.path.exists(home + "/cores/own_libretro.so") and os.path.exists(home + "/system/own.bin"), "RetroArch's own emulator and BIOS stay")
@@ -421,6 +421,9 @@ else:
         wait(lambda: "webdav_url = \"http://127.0.0.1" in read(RA + "/retroarch.cfg"), "a reinstall to pick up again")
         wait(lambda: found() == OURS, "the permission to come back")
         ok(alive() and os.path.exists(HOOK), "running again")
+        wait(lambda: "tools_go_back" not in read(BASE + "/config.json"), "emulators to go back to the drive")
+        ok(all(os.readlink(f"{RA}/{n}") == f"{DRIVE}/parlorcade/{n}" for n in ("cores", "system", "thumbnails"))
+           and os.path.exists(RA + "/cores/mgba_libretro.so") and os.path.exists(RA + "/system/own.bin"), "all of them")
     else:
         ok(left == ["added.json", "installed.json"] and gone, f"signed out, only the lists stay: {left}")
 print(f"{WHAT}: ok", flush=True)

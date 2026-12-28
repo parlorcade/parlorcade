@@ -2,13 +2,26 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Where games, emulators, BIOS files and artwork go: the USB drive or the TV, and making
 the drive visible to RetroArch."""
-import filecmp, json, os, re, shutil, time
+import json, os, re, shutil, threading, time
 
 from . import common, firmware, installs, playing
 
 
 class StorageMissing(Exception):
     pass
+
+
+def same_content(a, b):
+    """filecmp.cmp(a, b, shallow=False), which webOS 9 and 10 leave out of their Python."""
+    if os.path.getsize(a) != os.path.getsize(b):
+        return False
+    with open(a, "rb") as f, open(b, "rb") as g:
+        while True:
+            x = f.read(1 << 20)
+            if x != g.read(1 << 20):
+                return False
+            if not x:
+                return True
 
 
 # The folder on a games drive.
@@ -67,6 +80,8 @@ def choose_storage(cfg, uuid):
     """Put new games on a drive, or inside the TV (None). Drives used before
     are remembered: the games on them stay playable while they're plugged in."""
     old = cfg.pop("storage_uuid", None)
+    if uuid != old:
+        cfg.pop("tools_go_back", None)  # that was about the other drive
     before = [u for u in cfg.pop("drives_before", []) + [old] if u and u != uuid]
     if before:
         cfg["drives_before"] = sorted(set(before))
@@ -83,18 +98,53 @@ JAIL = common.RA_JAIL
 
 
 # The mounts made here, so no one else's is ever taken away:
-# {"boot": boot id, "ours": {target: mount id}}. None outlives a restart of the TV.
+# {"boot": boot id, "ours": {target: mount}}. None outlives a restart of the TV.
 MOUNTS = os.path.join(common.BASE, "mounts.json")
 
 
 def mounts():
-    """[(the kernel's number, where)], the last one on top."""
+    """[("number folder source", where)], the last one on top. The kernel gives
+    a number out again once it's free, so by itself it doesn't say whose it is,
+    and adds //deleted to a folder that's gone from the drive."""
     with open("/proc/self/mountinfo") as f:
-        return [(l.split()[0], l.split()[4].replace("\\040", " ")) for l in f]
+        rows = [(l.split(), l.partition(" - ")[2].split()) for l in f]
+    return [(f"{a[0]} {a[3].replace('//deleted', '')} {b[1]}", a[4].replace("\\040", " ")) for a, b in rows]
+
+
+def seen_at(path):
+    """The number of the mount a path leads into. One that's hidden under a
+    later mount is still in the kernel's list, but nothing leads there."""
+    try:
+        fd = os.open(path, os.O_PATH | os.O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        return re.search(r"^mnt_id:\s*(\d+)", common.read_text(f"/proc/self/fdinfo/{fd}"), re.M).group(1)
+    finally:
+        os.close(fd)
 
 
 def mount_id(target):
-    return next((n for n, where in reversed(mounts()) if where == target), None)
+    n = seen_at(target)
+    return next((m for m, where in mounts() if where == target and m.split()[0] == n), None)
+
+
+def is_ours(target, mount):
+    noted = our_mounts()["ours"].get(target)
+    if mount and noted == mount.split()[0]:  # 2026.12.7 and older noted the number alone, and the TV may not have restarted since
+        return mount.split()[1:] == ["/", "parlorcade"] or mount.split()[1] == "/" + DRIVE_DIR.split("/")[0]
+    return mount is not None and noted == mount
+
+
+def plugged_in(mnt):
+    """A drive is mounted there. If the jail's /tmp/usb is the TV's own, which a
+    boot script can see to, our small disk for the jail is there as well, and
+    what's left once the drive is gone."""
+    try:
+        return os.path.ismount(mnt) and not (is_ours(JAIL + mnt, mount_id(JAIL + mnt))
+                                             and os.stat(mnt).st_dev == os.stat(JAIL + mnt).st_dev)
+    except OSError:
+        return False
 
 
 def our_mounts():
@@ -105,7 +155,7 @@ def our_mounts():
 def let_go(target):
     """Take our mount away from there. False if what's there, or in it, isn't ours: it stays."""
     kept, there = our_mounts(), mount_id(target)
-    ours = there is not None and kept["ours"].get(target) == there
+    ours = is_ours(target, there)
     if ours and any(where.startswith(target + "/") for _, where in mounts()):
         return False  # that would go too
     if ours:
@@ -126,8 +176,10 @@ def ensure_jail_mount():
     if not os.path.ismount(JAIL + "/tmp"):
         return  # jail not set up yet; checked again on the next tick
     for target in sorted(our_mounts()["ours"], reverse=True):  # what's inside another first
-        mnt = target[len(JAIL):].removesuffix("/" + DRIVE_DIR.split("/")[0])
-        if not os.path.ismount(mnt):  # unplugged: holding on to it may be why it comes back under another letter
+        mnt, ours = target[len(JAIL):], "/" + DRIVE_DIR.split("/")[0]
+        if mnt.endswith(ours):
+            mnt = mnt[:-len(ours)]
+        if not plugged_in(mnt):  # unplugged: holding on to it may be why it comes back under another letter
             try:
                 let_go(target)
             except OSError:
@@ -177,6 +229,7 @@ def bind_in_jail(mnt):
         mount_cmd("mount", "-o", "remount,ro,size=64k,mode=755,nosuid,nodev", target)
         if not there():  # the folder was swapped for a link just now
             raise OSError("that isn't on the drive")
+        _jail_retry.pop(mnt, None)
         common.log(f"bound {folder} into RetroArch's jail")
     except OSError as e:
         gone = mount_id(mnt) != plugged  # asked before letting go: it can be back right after
@@ -187,8 +240,9 @@ def bind_in_jail(mnt):
                 pass  # it's still in our list
         if gone:
             return common.log(f"{mnt} was unplugged while it was being bound")  # and tried on the next tick if it's back
+        if mnt not in _jail_retry:  # once, not every minute
+            common.log(f"not binding {folder} (trying again every minute): {e}")
         _jail_retry[mnt] = time.monotonic() + 60  # don't hammer a failing mount
-        common.log(f"not binding {folder} (trying again in a minute): {e}")
 
 
 def mount_cmd(*cmd):
@@ -279,6 +333,9 @@ def ensure_drive_tools(cfg=None):
     cfg = cfg or common.load_config()
     links = {n: os.path.join(common.RA, n) for n in TOOLS_DIRS}
     if not cfg.get("tools_on_drive"):
+        if cfg.get("tools_go_back") and storage_mount() and not playing.retroarch_started():
+            threading.Thread(target=tools_go_back, daemon=True).start()
+            return
         for name, link in links.items():  # back to internal with the drive gone: real (empty) folders
             if our_link(link) and not os.path.exists(link):
                 with common.as_retroarch():
@@ -311,7 +368,30 @@ def ensure_drive_tools(cfg=None):
         common.log(f"RetroArch's {name}/ now on the drive: {target}")
 
 
-_tools_retry = [0.0]
+def tools_go_back():
+    """Uninstalling the app brought emulators, BIOS and artwork inside the TV
+    (removal.tools_home). It's installed again, so they go back to the drive."""
+    if not _going_back.acquire(blocking=False):
+        return  # the main loop asks every 2 s
+    try:
+        why = tools_info()["drive_why"]
+        if why:
+            common.log(f"emulators, BIOS and artwork stay inside the TV: {why}")
+        else:
+            move_tools(True)
+        cfg = common.load_config()
+        if storage_mount() and cfg.pop("tools_go_back", None):  # pulled out halfway: again once it's back
+            common.save_config(cfg)
+    finally:
+        _going_back.release()
+
+
+def tools_moving():
+    """Why a game can't start now, or None: its emulator is changing places."""
+    return "Emulators are being moved. Try again in a minute." if TOOLS_JOB["running"] else None
+
+
+_tools_retry, _going_back = [0.0], threading.Lock()
 MOVED, COPY = ".moved", ".copy"  # a folder that's on the drive now; one being filled inside the TV
 
 
@@ -333,7 +413,7 @@ def copy_over(src, dst, ours, done):
             done.add(rel)
             continue
         os.makedirs(os.path.dirname(b), exist_ok=True)
-        if not (os.path.isfile(b) and filecmp.cmp(a, b, shallow=False)):
+        if not (os.path.isfile(b) and same_content(a, b)):
             if os.path.lexists(b + ".part"):
                 os.remove(b + ".part")
             shutil.copyfile(a, b + ".part")

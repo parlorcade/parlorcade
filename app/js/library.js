@@ -104,7 +104,7 @@ function loadPage(offset, fresh) {
     if (v.kind !== "online") watchQueue();  // installs in progress show on their covers
     if (!state.total) {
       $("empty").textContent = v.kind === "installed"
-        ? "Nothing on the TV yet. Open Library on the left, pick a system and install a game."
+        ? "Nothing on the TV yet. Open Library, pick a system and install a game."
         : v.kind === "online"
         ? "No open rooms for games in your library right now, online or on your home network. To host one, open an installed game and choose Play online."
         : state.onTv ? "None of these are on this TV. Switch off “On this TV” to see them all."

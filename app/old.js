@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Older TVs. Asks what the browser can do, not which version it is.
 //   no `aspect-ratio` (before webOS 23): old.css lays things out the older way
-//   no `display: grid` (webOS 4 and older): too old; say so instead of a mess
+//   no `display: grid` (webOS 4 and older): too old; say so instead of a mess.
+//     webOS 5 to 7 are too old for the service, and install.sh says so
 (function () {
   var can = function (p, v) { return !!(window.CSS && CSS.supports && CSS.supports(p, v)); };
   window.TOO_OLD = !can("display", "grid");
@@ -10,7 +11,7 @@
     document.addEventListener("DOMContentLoaded", function () {
       document.body.innerHTML = '<div style="padding:300px 200px;font:36px/1.5 sans-serif;color:#fff;background:#140a24;height:1080px;box-sizing:border-box">' +
         '<b style="font-size:56px">This TV is too old for Parlorcade</b><br><br>Its web browser can\u2019t show the app. ' +
-        'Parlorcade needs webOS 5 (2020) or newer.<br>You can uninstall it in the Homebrew Channel.</div>';
+        'Parlorcade needs webOS 8 (also called webOS 23) or newer.<br>You can uninstall it in the Homebrew Channel.</div>';
     });
   } else if (!can("aspect-ratio", "1")) {
     var l = document.createElement("link");

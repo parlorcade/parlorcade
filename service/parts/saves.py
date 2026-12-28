@@ -166,6 +166,7 @@ def add_to_record(same):
         except FileNotFoundError:
             record = {}
         record.update(same)
+        os.makedirs(os.path.dirname(MANIFEST), exist_ok=True)  # not there before RetroArch's first start
         with common.fresh(MANIFEST + ".tmp") as f:
             json.dump([{"path": p, "hash": h} for p, h in sorted(record.items())], f, indent=2)
         os.replace(MANIFEST + ".tmp", MANIFEST)

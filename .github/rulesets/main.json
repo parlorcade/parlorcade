@@ -44,6 +44,9 @@
         "strict_required_status_checks_policy": false,
         "required_status_checks": [
           {
+            "context": "check (3.8)"
+          },
+          {
             "context": "check (3.10)"
           },
           {

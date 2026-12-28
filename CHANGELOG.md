@@ -4,6 +4,12 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **webOS 8, 9 and 10: Parlorcade starts.** LG leaves parts of Python out of these versions, and Parlorcade needed two of them.
+- **webOS 8: USB drives keep working in RetroArch** after one is unplugged or another is added.
+- **More of your saves are there before the first game** on a TV where RetroArch has never run. Parlorcade used to stop after fetching one. It now goes on for up to 10 seconds, that game's saves first, and RetroArch fetches the rest while you play.
+- **Reinstalling puts emulators, BIOS files and artwork back on the USB drive** if you kept them there. Uninstalling moves them inside the TV, and they used to stay there.
+- **Works better next to a boot script that mounts USB drives for apps.** Parlorcade already left such mounts alone, but could leave its own behind when the drive was unplugged or Parlorcade removed.
+- **webOS 5, 6 and 7 aren't supported yet.** They were called experimental, but Parlorcade can't run on the Python LG ships there. The installer now says so.
 - **The Homebrew Channel describes Parlorcade on its page:** what it does, what it needs and how to remove it. Before, it said there was no description.
 
 ## 2026.12.7

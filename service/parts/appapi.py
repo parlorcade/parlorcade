@@ -185,6 +185,8 @@ def change_setup(ask):
         cfg["setup_done"] = bool(body["setup_done"])
     common.save_config(cfg)
     if "tools" in body:  # emulators, BIOS and artwork: "drive" or "internal"
+        if cfg.pop("tools_go_back", None):  # the owner chose now
+            common.save_config(cfg)
         refused = change_tools(cfg, body["tools"] == "drive")
         if refused:
             return refused
@@ -535,7 +537,7 @@ def remove(ask):
 @route("POST", "/app/launch")
 def launch(ask):
     rom_id = int(ask.body["rom_id"])
-    held = aside.held()
+    held = aside.held() or drives.tools_moving()
     if held:
         return 409, {"error": held}
     with common.LOCK:
