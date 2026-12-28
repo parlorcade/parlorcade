@@ -521,6 +521,57 @@ class Drives(Storage):
         self.assertEqual(sorted(drives.files_in(os.path.join(common.RA, "system"))), ["dc/mine.bin", "dc/tv.bin", "dc/tv.bin.old"])
         self.assertEqual(drives.files_in(self.drv), [])
 
+    def go_back(self):
+        """What the main loop does, with its thread finished."""
+        before = set(threading.enumerate())
+        drives.ensure_drive_tools()
+        for t in set(threading.enumerate()) - before:
+            t.join()
+
+    def test_a_reinstall_puts_tools_back_on_the_drive(self):
+        self.tools()
+        cores = os.path.join(common.RA, "cores")
+        self.cfg["tools_go_back"] = True
+        drive = self.mounts.pop("U")
+        self.go_back()  # not plugged in yet
+        self.assertTrue(self.cfg["tools_go_back"] and not os.path.islink(cores))
+        self.mounts["U"] = drive
+        playing.retroarch_started = lambda: 1
+        self.go_back()
+        self.assertFalse(os.path.islink(cores))
+        playing.retroarch_started = lambda: None
+        info, drives.tools_info = drives.tools_info, lambda: {"drive_why": None}
+        real = drives.shutil.copyfile
+
+        def pulled_out(a, b):
+            self.assertTrue(drives.tools_moving())
+            drives.tools_go_back()  # asked again meanwhile: nothing happens
+            self.assertTrue(self.cfg["tools_go_back"])
+            self.mounts.pop("U")
+            raise OSError("the drive was pulled out")
+        try:
+            drives.shutil.copyfile = pulled_out
+            self.go_back()
+            self.assertTrue(self.cfg["tools_go_back"] and read(os.path.join(cores, "a_libretro.so")) == "tv")
+            drives.shutil.copyfile, self.mounts["U"] = real, drive
+            self.go_back()
+        finally:
+            drives.shutil.copyfile, drives.tools_info = real, info
+        self.assertTrue(os.path.islink(cores) and self.cfg["tools_on_drive"])
+        self.assertNotIn("tools_go_back", self.cfg)
+        self.assertIsNone(drives.tools_moving())
+        self.assertEqual(read(os.path.join(cores, "a_libretro.so")), "tv")
+
+    def test_tools_stay_when_the_drive_cannot_take_them(self):
+        self.tools()
+        self.cfg["tools_go_back"] = True
+        info, drives.tools_info = drives.tools_info, lambda: {"drive_why": "There isn't enough room on the drive."}
+        try:
+            self.go_back()
+        finally:
+            drives.tools_info = info
+        self.assertFalse(os.path.islink(os.path.join(common.RA, "cores")) or "tools_go_back" in self.cfg)
+
     def test_a_move_cut_off_at_any_file(self):
         real = drives.shutil.copyfile
         for to_drive in (True, False):
@@ -2332,8 +2383,10 @@ class JailMount(unittest.TestCase):
                 self.mount(cmd[-1], self.drive if what == "bind" else 77)
             return subprocess.CompletedProcess(cmd, 0, "", "")
         for o, k, v in ((drives, "JAIL", self.jail), (drives, "MOUNTS", self.tmp + "/mounts.json"), (drives, "storage_mount", lambda c=None: self.mnt if self.plugged else None),
-                        (drives, "mounts", lambda: [("1", self.mnt)] * self.plugged
-                         + [(n, t) for t in (self.target, self.inside) for n, _ in self.stacks[t]]),
+                        (drives, "mounts", lambda: [("1 / /dev/sda1", self.mnt)] * self.plugged
+                         + [(f"{n} {'/ parlorcade' if dev == 77 else '/ /dev/sdb1' if dev == 9 else '/parlorcade /dev/sda1'}", t)
+                            for t in (self.target, self.inside) for n, dev in self.stacks[t]]),
+                        (drives, "seen_at", lambda p: ("1" if p == self.mnt else self.stacks[p][-1][0]) if self.stacks.get(p) or p == self.mnt and self.plugged else None),
                         (common, "load_config", lambda: {"storage_uuid": "U"}), (common, "read_text", lambda p: "boot 1\n"),
                         (os.path, "ismount", lambda p: p == self.jail + "/tmp" or p == self.mnt and self.plugged), (os, "stat", fake_stat), (subprocess, "run", run)):
             self.addCleanup(setattr, o, k, getattr(o, k))
@@ -2444,6 +2497,38 @@ class JailMount(unittest.TestCase):
         self.mount(self.inside, 1)  # and then someone mounts on top of ours
         removal.unbind_jail()
         self.assertEqual(self.left(), (1, 2))
+
+    def test_a_mount_over_ours_hides_it(self):
+        self.tick()
+        seen = drives.seen_at
+        drives.seen_at = lambda p: "9" if p.startswith(self.jail) else seen(p)  # a boot script mounted all of /tmp/usb
+        removal.unbind_jail()
+        self.assertEqual((self.calls.count("umount"), drives.our_mounts()["ours"]), (0, {}))
+
+    def test_a_number_the_kernel_gave_out_again(self):
+        self.tick()
+        n = self.stacks[self.target][0][0]
+        self.stacks[self.inside].clear()
+        self.stacks[self.target][:] = [(n, 9)]  # ours is gone, and a boot script's got its number
+        for noted in (None, {self.target: n}):  # as noted now, and by 2026.12.7
+            if noted:
+                common.save_notes(drives.MOUNTS, {"boot": "boot 1", "ours": noted})
+            removal.unbind_jail()
+            self.assertEqual((self.calls.count("umount"), self.left()), (0, (1, 0)))
+
+    def test_our_mounts_from_before_an_update(self):
+        self.tick()
+        kept = drives.our_mounts()
+        common.save_notes(drives.MOUNTS, dict(kept, ours={t: m.split()[0] for t, m in kept["ours"].items()}))
+        removal.unbind_jail()  # noted by number alone
+        self.assertEqual(self.left(), (0, 0))
+
+    def test_our_disk_is_not_a_drive(self):
+        self.tick()
+        self.assertTrue(drives.plugged_in(self.mnt))
+        stat = os.stat  # the drive is gone, and our disk is there too, as /tmp/usb is one and the same
+        os.stat = lambda p, *a, **k: types.SimpleNamespace(st_dev=77) if p in (self.mnt, self.target) else stat(p, *a, **k)
+        self.assertFalse(drives.plugged_in(self.mnt))
 
     def test_a_mount_from_before_a_restart_isnt_ours(self):
         self.tick()
@@ -2675,6 +2760,14 @@ class Stash(unittest.TestCase):
         self.assertEqual(saves.send_saves(), [])
         write(os.path.join(ra, "saves/S/Game.srm"), "newer")
         self.assertEqual(saves.send_saves(), ["saves/S/Game.srm"])
+
+    def test_saves_are_fetched_before_the_first_game_ever(self):
+        ra = self.tv()
+        shutil.rmtree(os.path.join(ra, "downloads"))  # RetroArch makes it when it first runs
+        self.store.update({"saves/S/Game.srm": b"a", "saves/S/Other.srm": b"b"})
+        saves.fetch_saves("Game")
+        self.assertEqual(len(saves.on_tv()), 2)
+        self.assertEqual(saves.by_path(load(saves.MANIFEST)), saves.on_tv())
 
     def test_newer_saves_are_fetched_before_a_game(self):
         ra = self.tv()

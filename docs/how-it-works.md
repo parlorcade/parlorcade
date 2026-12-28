@@ -22,7 +22,7 @@ A USB drive is found by its filesystem id, not its mount point, because webOS mo
 
 webOS runs RetroArch in a sandbox (a "jail") with a `/tmp` of its own. On the two TVs tried, both on webOS 11, a USB drive's folder shows up there but is empty, for RetroArch and for other apps. webOS has a rule that would add USB drives (`mountusbdir` in `/etc/jail_native_devmode.conf`), but it's switched off there. Other webOS versions may differ.
 
-So the service bind-mounts the drive's `parlorcade` folder into the jail at the same path. It doesn't share what else is on the drive. If the drive is there already, the service leaves it as it is, even if that's the whole drive. When Parlorcade is removed, only its own mounts go.
+So the service bind-mounts the drive's `parlorcade` folder into the jail at the same path. It doesn't share what else is on the drive. If the drive is there already, because of webOS or a boot script of yours, the service leaves it as it is, even if that's the whole drive. When Parlorcade is removed, only its own mounts go.
 
 ## Pairing and installs
 
@@ -144,7 +144,7 @@ Games you keep on a USB drive stay there, but RetroArch most likely can't open t
 
 Emulators, BIOS files and artwork kept on the drive are moved back inside the TV. If they don't fit, or the drive isn't plugged in, they stay on the drive and RetroArch starts with none; it can download emulators again itself.
 
-**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for two minutes, then stops for good and puts RetroArch back. Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. If a game is open, it waits until RetroArch is closed.
+**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for two minutes, then stops for good and puts RetroArch back. Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. If a game is open, it waits until RetroArch is closed.
 
 If the TV restarts before that, nothing of Parlorcade's runs any more. RetroArch's launcher then does it the next time you open RetroArch: it sees that Parlorcade is gone, and puts back RetroArch's settings and its own launcher. If something can't be put back, it's tried again the next time. Emulators, BIOS files and artwork kept on a USB drive stay on the drive, and RetroArch starts with none.
 

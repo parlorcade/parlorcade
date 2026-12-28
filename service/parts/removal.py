@@ -306,7 +306,11 @@ def remove_parlorcade(games=False, bios=False, cores=False, ask=True):
     if cores:
         step("Deleting emulators", delete_added, "cores")
     if common.took_over():
+        on_drive = common.load_config().get("tools_on_drive")
         step("Moving emulators, BIOS files and artwork back", tools_home)
+        cfg = common.load_config()
+        if on_drive and not ask and not cfg.get("tools_on_drive"):
+            common.save_config(dict(cfg, tools_go_back=True))  # when the app is installed again
         step("Restoring RetroArch's settings", restore_ra_settings)
         step("Restoring RetroArch's launcher", restore_launcher)
         step("Letting go of the USB drive", unbind_jail)

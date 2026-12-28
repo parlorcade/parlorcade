@@ -34,7 +34,7 @@ Amiga CD32 shows a plain gray screen if its two BIOS files have names the emulat
 
 ## What a TV needs
 
-- **webOS 11, to be safe.** That's all it has been tried on. webOS 8 to 10 is experimental: Parlorcade installs and starts on virtual TVs with LG's own webOS 8, 9 and 10, but nobody has played a game on such a TV yet. LG calls these versions webOS 23 to 25 as well. webOS 7 and older aren't supported yet, because the Python LG ships there is too old or lacks too much, and the installer says so. Reports from webOS 8 to 10 are very welcome.
+- **webOS 11, to be safe.** That's all it has been tried on. webOS 8 to 10 is experimental: setup, a game, save sync and USB drives work on virtual TVs with LG's own webOS 8, 9 and 10 firmware, but nobody has tried it on a real TV with them yet. LG calls these versions webOS 23 to 25 as well. webOS 7 and older aren't supported yet, because the Python LG ships there is too old or lacks too much, and the installer says so. Reports from webOS 8 to 10 are very welcome.
 - **Root and the Homebrew Channel.** Whether a TV can be rooted depends on its model and firmware; see [CanI.RootMy.TV](https://cani.rootmy.tv).
 - **An ARM processor that runs 32-bit ARM programs.** RetroArch for webOS and its emulators are only built as 32-bit ARM programs. LG's TVs run them even with a 64-bit kernel; the installer stops with an error on a TV that can't.
 - **Python 3.8 or newer that can use the network**, which webOS has from version 8 on. The installer checks for it too.
