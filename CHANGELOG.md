@@ -11,6 +11,7 @@ Versions are year.month.release.
 - **Works better next to a boot script that mounts USB drives for apps.** Parlorcade already left such mounts alone, but could leave its own behind when the drive was unplugged or Parlorcade removed.
 - **webOS 5, 6 and 7 aren't supported yet.** They were called experimental, but Parlorcade can't run on the Python LG ships there. The installer now says so.
 - **The Homebrew Channel describes Parlorcade on its page:** what it does, what it needs and how to remove it. Before, it said there was no description.
+- **A game you've barely played here says “Last played today”.** It used to say “Played 0 min, last today”, or just “last today”.
 
 ## 2026.12.7
 

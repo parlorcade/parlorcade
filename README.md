@@ -17,7 +17,7 @@ Parlorcade runs as root on the TV. It has been tested on two models, both on web
 | ![The library](docs/screenshots/shelf-library.png) | ![A game's page](docs/screenshots/shelf-game.png) |
 | ![Home in the Terminal look](docs/screenshots/terminal-home.png) | ![Home in the Console look](docs/screenshots/console-home.png) |
 
-[Watch the 26-second tour](docs/screenshots/tour.mp4). The games shown are free homebrew, [credited here](docs/screenshots/README.md).
+[Watch the 40-second tour](docs/screenshots/tour.mp4). The games shown are free homebrew, [credited here](docs/screenshots/README.md).
 
 ## What you get
 

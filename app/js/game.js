@@ -3,17 +3,18 @@
 // A game's own page: install, play, remove.
 "use strict";
 
-// "Played 3 h 12 min · last 2 days ago": time on this TV, last play anywhere.
+// "Played 3 h 12 min, last 2 days ago": time on this TV, last play anywhere.
+// Without a full minute on this TV: "Last played 2 days ago".
 function playedText(r) {
   var out = [];
-  if (r.played && r.played.ms) {
-    var m = Math.round(r.played.ms / 60000);
+  var m = Math.round((r.played && r.played.ms || 0) / 60000);
+  if (m) {
     out.push("Played " + (m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"));
   }
   var last = r.last_played || (r.played && r.played.last);
   if (last) {
     var days = Math.floor((Date.now() - Date.parse(last)) / 86400000);
-    out.push("last " + (days <= 0 ? "today" : days === 1 ? "yesterday" : days + " days ago"));
+    out.push((m ? "last " : "Last played ") + (days <= 0 ? "today" : days === 1 ? "yesterday" : days + " days ago"));
   }
   return out.join(", ");
 }
