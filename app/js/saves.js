@@ -147,7 +147,7 @@ function askConflict(q, starting, done) {
   option("RomM’s", (q.romm_at ? "Sent there " + when(q.romm_at) + ". " : "") + "It’s downloaded to this TV.", "romm");
   if (starting) option("Decide later", "Start with this TV’s. It doesn’t sync until you choose.", "later");
   setupFrame(null, "Which " + what + " do you want to keep?", [
-    el("p", "lead", q.game + " (" + q.emulator + ") has a different " + what + " on this TV than in RomM, and Parlorcade can’t tell which one is newer."),
+    el("p", "lead", q.game + (q.emulator ? " (" + q.emulator + ")" : "") + " has a different " + what + " on this TV than in RomM, and Parlorcade can’t tell which one is newer."),
     list,
     el("p", "small", "The other one stays on this TV, under This TV → Saves set aside. A save’s time changes whenever its game is closed, even if you didn’t save.")
   ], starting ? [] : [button("Back", "primary", setupBack)]);
@@ -164,7 +164,7 @@ function stepConflicts() {
     r.conflicts.forEach(function (q) {
       var b = el("button", "look f");
       b.appendChild(el("strong", "", q.game));
-      b.appendChild(el("span", "", (q.state ? "Save state" + conflictName(q).slice(10) : "Save") + " in " + q.emulator + ", here from " + when(q.tv_at) + (q.romm_at ? ", in RomM from " + when(q.romm_at) : "")));
+      b.appendChild(el("span", "", (q.state ? "Save state" + conflictName(q).slice(10) : "Save") + (q.emulator ? " in " + q.emulator : "") + ", here from " + when(q.tv_at) + (q.romm_at ? ", in RomM from " + when(q.romm_at) : "")));
       b.addEventListener("click", function () { askConflict(q, false, function () { showSetup("conflicts"); }); });
       list.appendChild(b);
     });

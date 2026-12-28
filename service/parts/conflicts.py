@@ -69,7 +69,7 @@ def current(path, there, items):
     """RomM's entry for the save it has at this path, or None if more than one
     game could be meant: a blank save looks the same in many."""
     named = [i for i in items if i["name"] == os.path.basename(path) and i.get("content_hash") in (there, None)
-             and same_emulator(path.split("/")[1], i.get("emulator"))]
+             and same_emulator(os.path.dirname(path).partition("/")[2].split("/")[0], i.get("emulator"))]
     if not named or any(not i.get("content_hash") or not i.get("rom_id") for i in named) or len({i["rom_id"] for i in named}) > 1:
         return None
     return max(named, key=lambda i: i.get("updated_at") or "")
@@ -133,10 +133,11 @@ def questions(game=None, core=None):
     paired, out = saves.pairing(), []
     folder = cores().get(core) if game is not None and FOUND["files"] else None
     for p, f in sorted(FOUND["files"].items()) if FOUND["paired"] == paired else ():
-        _, emulator, *within, name = p.split("/")
+        *within, name = p.split("/")[1:]
+        emulator = within[0] if within else ""  # none if RetroArch is set not to sort saves into folders
         title = EXTENSION.sub("", name)
         if p.endswith(".png") or game is not None and (
-                emulator != folder or title != game and game not in within or (paired, an_id(p, f)) in LATER):
+                emulator not in (folder, "") or title != game and game not in within or (paired, an_id(p, f)) in LATER):
             continue
         try:
             with common.as_retroarch():

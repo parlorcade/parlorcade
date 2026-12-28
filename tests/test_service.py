@@ -3176,6 +3176,33 @@ class Stash(unittest.TestCase):
         self.assertIn(("Game", "T"), {(q["game"], q["emulator"]) for q in conflicts.questions()})
         self.assertEqual(conflicts.questions("Game", "unknown.so"), [])
 
+    def test_saves_that_arent_sorted_into_folders(self):
+        flat = ("saves/Game.srm", "states/Game.state")
+        self.addCleanup(setattr, common, "PREVIEW", common.PREVIEW)
+        common.PREVIEW = False
+        self.addCleanup(setattr, aside, "ready", aside.ready)
+        aside.ready = lambda: True  # whose saves they are is settled
+        for keep in ("tv", "romm"):
+            ra = self.differing()
+            self.with_rights()
+            self.history(saves=[("Game [2026-12-26_01-58-23].srm", "flat here", "a"), ("Game [2026-12-27_01-58-23].srm", "flat there", "b")])
+            for rel in flat:
+                write(os.path.join(ra, rel), "flat here")
+                self.store["config/parlorcade-saves/" + rel] = b"flat there"
+            self.assertEqual(saves.send_saves(), [])
+            code, out = appapi.app_route("GET", "/app/conflicts", {}, {})
+            self.assertEqual((code, len(out["conflicts"])), (200, 5))  # with the ones in folders
+            # No folder says which emulator it's from, so it isn't taken for an older one.
+            mine = [q for q in conflicts.questions("Game", "x.so") if not q["emulator"]]
+            self.assertEqual([(q["game"], q["state"]) for q in mine], [("Game", False), ("Game", True)])
+            self.assertFalse([q for q in conflicts.questions("Game 2", "x.so") if not q["emulator"]])
+            for q in mine:
+                self.assertEqual(appapi.app_route("POST", "/app/conflicts", {}, {"id": q["id"], "keep": keep}), (200, {"ok": True}))
+            want = "flat here" if keep == "tv" else "flat there"
+            for rel in flat:
+                self.assertEqual((read(os.path.join(ra, rel)), self.store["config/parlorcade-saves/" + rel].decode()), (want, want))
+            self.assertFalse([p for p in conflicts.FOUND["files"] if p in flat])
+
     def test_later_is_for_this_account_and_these_saves(self):
         ra = self.differing()
         self.history()
