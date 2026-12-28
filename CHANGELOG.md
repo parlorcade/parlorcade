@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+## 2026.12.8
+
 - **webOS 8, 9 and 10: Parlorcade starts.** LG leaves parts of Python out of these versions, and Parlorcade needed two of them.
 - **webOS 8: USB drives keep working in RetroArch** after one is unplugged or another is added.
 - **More of your saves are there before the first game** on a TV where RetroArch has never run. Parlorcade used to stop after fetching one. It now goes on for up to 10 seconds, that game's saves first, and RetroArch fetches the rest while you play.
