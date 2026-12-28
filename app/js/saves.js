@@ -48,7 +48,7 @@ function stepSaves() {
     .catch(function (e) { if (state.setupStep === "saves") $("s-msg").textContent = e.message; });
 }
 
-function setName(s) { return s.replaced ? "Replaced by another save" : s.name ? s.name + (s.server ? " on " + hostOf(s.server) : "") : s.at ? "Unknown account" : s.id; }
+function setName(s) { return s.replaced ? "Replaced: " + s.name : s.name ? s.name + (s.server ? " on " + hostOf(s.server) : "") : s.at ? "Unknown account" : s.id; }
 function setsSize(sets) { return sets.reduce(function (n, s) { return n + s.size; }, 0); }
 
 function showSets(sets, pick) {
@@ -64,7 +64,7 @@ function showSets(sets, pick) {
   sets.forEach(function (s) {
     var b = el("button", "opt tick f" + (pick[s.id] ? " sel" : "")), text = el("div");
     text.appendChild(el("strong", "", setName(s)));
-    text.appendChild(el("span", "", countSaves(s) + ", " + mb(s.size) + (s.at ? ", " + new Date(s.at).toLocaleDateString() : "")));
+    text.appendChild(el("span", "", countSaves(s) + ", " + mb(s.size) + (s.at ? ", " + (s.replaced ? when(s.at) : new Date(s.at).toLocaleDateString()) : "")));
     b.appendChild(text);
     b.setAttribute("aria-pressed", String(!!pick[s.id]));
     b.addEventListener("click", function () {
@@ -147,7 +147,7 @@ function askConflict(q, starting, done) {
   option("RomM’s", (q.romm_at ? "Sent there " + when(q.romm_at) + ". " : "") + "It’s downloaded to this TV.", "romm");
   if (starting) option("Decide later", "Start with this TV’s. It doesn’t sync until you choose.", "later");
   setupFrame(null, "Which " + what + " do you want to keep?", [
-    el("p", "lead", q.game + " has a different " + what + " on this TV than in RomM, and Parlorcade can’t tell which one is newer."),
+    el("p", "lead", q.game + " (" + q.emulator + ") has a different " + what + " on this TV than in RomM, and Parlorcade can’t tell which one is newer."),
     list,
     el("p", "small", "The other one stays on this TV, under This TV → Saves set aside. A save’s time changes whenever its game is closed, even if you didn’t save.")
   ], starting ? [] : [button("Back", "primary", setupBack)]);
@@ -164,7 +164,7 @@ function stepConflicts() {
     r.conflicts.forEach(function (q) {
       var b = el("button", "look f");
       b.appendChild(el("strong", "", q.game));
-      b.appendChild(el("span", "", (q.state ? "Save state" + conflictName(q).slice(10) : "Save") + ", here from " + when(q.tv_at) + (q.romm_at ? ", in RomM from " + when(q.romm_at) : "")));
+      b.appendChild(el("span", "", (q.state ? "Save state" + conflictName(q).slice(10) : "Save") + " in " + q.emulator + ", here from " + when(q.tv_at) + (q.romm_at ? ", in RomM from " + when(q.romm_at) : "")));
       b.addEventListener("click", function () { askConflict(q, false, function () { showSetup("conflicts"); }); });
       list.appendChild(b);
     });

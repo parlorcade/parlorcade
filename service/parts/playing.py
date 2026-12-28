@@ -288,7 +288,7 @@ def launch_game(path, core, net=None, ask=False):
         time.sleep(0.5)
     if not retroarch_started():
         achievements.read_unlocks()  # the last game's, before its log is replaced
-        if saves.fetch_saves(game) and ask and (q := conflicts.questions(game)):
+        if saves.fetch_saves(game) and ask and (q := conflicts.questions(game, os.path.basename(core))):
             raise conflicts.Undecided(q[0])
     launch = {"rom": path, "core": core}
     if net:

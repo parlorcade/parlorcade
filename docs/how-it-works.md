@@ -59,8 +59,8 @@ RetroArch's Cloud Sync speaks WebDAV, and RomM 5.5 offers a WebDAV endpoint for 
 
 RetroArch syncs when it starts, but a game started from Parlorcade has loaded its save by then. So before starting one, the service fetches the saves that are newer in RomM, for up to 10 seconds; if RomM can't be reached, the game starts with the save on the TV. RetroArch doesn't sync when it quits either, so once it has closed, the service sends the saves that changed on the TV, by RetroArch's own rules. If a save changed in RomM too since the last sync, or there's no record of one, RetroArch leaves both alone, and the service settles it:
 
-- **RomM keeps a game's older saves.** If the TV's is one of them, by name and checksum, the newest from RomM replaces it before the next game.
-- **Otherwise the app asks** when you start the game. That goes for save states too, as RomM keeps only the latest. The one you don't choose is kept in `parlorcade-saves` in RetroArch's folder.
+- **RomM keeps a game's older saves.** If the TV's is one of them, the newest from RomM replaces it before the next game. It has to have the same contents and be listed in RomM for the same game and emulator, with an earlier date. A new, empty save looks the same in many games, so contents alone aren't enough.
+- **Otherwise the app asks** when you start the game, also if it isn't certain which game RomM's save belongs to. That goes for save states too, as RomM keeps only the latest. The one you don't choose is kept in `parlorcade-saves` in RetroArch's folder.
 
 ## RetroAchievements
 

@@ -133,9 +133,13 @@ A save goes to RomM a few seconds after RetroArch closes. Close the game with **
 
 The TV and RomM have different saves for a game, and nothing says which one is newer. That happens when a game was played on two devices without syncing in between, after installing Parlorcade again, or after switching to another RomM server or account that has a save for it too.
 
-If RomM still has the TV's save among its older ones, Parlorcade takes the newest from RomM by itself. Otherwise it asks which one to keep when you start the game. **Decide later** starts it with the TV's save, which doesn't sync until you choose. **This TV → Saves that differ** lists them all, and is only there if there are any.
+If the TV's save is an older one of the same game that RomM still has, Parlorcade takes the newest from RomM by itself. Otherwise it asks which one to keep when you start the game. **Decide later** starts it with the TV's save, which doesn't sync until you choose. It asks again once either save has changed. **This TV → Saves that differ** lists them all, and is only there if there are any.
 
-The save you didn't choose stays on the TV, under **This TV → Saves set aside**, as **Replaced by another save**. To use it after all, copy it over SSH, with RetroArch closed, from `parlorcade-saves/replaced-<date>` in RetroArch's folder to the same place under `saves` or `states`. It's sent to RomM after the next game.
+The save you didn't choose stays on the TV, under **This TV → Saves set aside**, as **Replaced** with the game's name and the time you chose. Each choice has its own folder. To use that save after all, over SSH and with RetroArch closed:
+
+1. In RetroArch's folder, find `parlorcade-saves/replaced-<date>-<time>`. The one with the latest time is from your last choice.
+2. Copy the file in it to the same place in RetroArch's folder: `replaced-20261227-221530/saves/Snes9x/Game.srm` goes to `saves/Snes9x/Game.srm`. For a save state, copy the `.png` next to it too, if there is one.
+3. Start the game from Parlorcade and close it again. The save is then sent to RomM.
 
 ### Pairing with another account
 
