@@ -3175,6 +3175,7 @@ class Stash(unittest.TestCase):
         self.assertEqual(len(conflicts.questions()), 8)  # all of them are listed
         self.assertIn(("Game", "T"), {(q["game"], q["emulator"]) for q in conflicts.questions()})
         self.assertEqual(conflicts.questions("Game", "unknown.so"), [])
+        self.assertEqual(conflicts.questions("S", "x.so"), [])  # a game called like its emulator
 
     def test_saves_that_arent_sorted_into_folders(self):
         flat = ("saves/Game.srm", "states/Game.state")

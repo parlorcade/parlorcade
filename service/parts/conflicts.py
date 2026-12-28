@@ -133,11 +133,11 @@ def questions(game=None, core=None):
     paired, out = saves.pairing(), []
     folder = cores().get(core) if game is not None and FOUND["files"] else None
     for p, f in sorted(FOUND["files"].items()) if FOUND["paired"] == paired else ():
-        *within, name = p.split("/")[1:]
-        emulator = within[0] if within else ""  # none if RetroArch is set not to sort saves into folders
+        *folders, name = p.split("/")[1:]
+        emulator = folders[0] if folders else ""  # none if RetroArch is set not to sort saves into folders
         title = EXTENSION.sub("", name)
         if p.endswith(".png") or game is not None and (
-                emulator not in (folder, "") or title != game and game not in within or (paired, an_id(p, f)) in LATER):
+                emulator not in (folder, "") or title != game and game not in folders[1:] or (paired, an_id(p, f)) in LATER):
             continue
         try:
             with common.as_retroarch():
