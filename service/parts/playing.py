@@ -4,7 +4,7 @@
 import json, os, re, threading, time
 import urllib.parse, urllib.request
 
-from . import achievements, common, installs, netplay, saves
+from . import achievements, common, conflicts, installs, netplay, saves
 
 
 def retroarch_started():
@@ -274,8 +274,10 @@ def now_playing_loop():
         time.sleep(5)
 
 
-def launch_game(path, core, net=None):
+def launch_game(path, core, net=None, ask=False):
+    """ask: raise conflicts.Undecided if the owner has to choose a save first."""
     import subprocess
+    game = os.path.splitext(os.path.basename(path))[0]
     # A running RetroArch ignores new launch params, so ask it to quit first
     # (SIGTERM lets it write save RAM), then start it on the game.
     for _ in range(10):
@@ -286,7 +288,8 @@ def launch_game(path, core, net=None):
         time.sleep(0.5)
     if not retroarch_started():
         achievements.read_unlocks()  # the last game's, before its log is replaced
-        saves.fetch_saves(os.path.splitext(os.path.basename(path))[0])
+        if saves.fetch_saves(game) and ask and (q := conflicts.questions(game, os.path.basename(core))):
+            raise conflicts.Undecided(q[0])
     launch = {"rom": path, "core": core}
     if net:
         launch.update(net)
@@ -297,7 +300,7 @@ def launch_game(path, core, net=None):
     ok = '"returnValue":true' in r.stdout.replace(" ", "")
     if ok:
         LAUNCH_ERROR["error"] = None
-        watch_return(os.path.splitext(os.path.basename(path))[0])
+        watch_return(game)
     return ok
 
 

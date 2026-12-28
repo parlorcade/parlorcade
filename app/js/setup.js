@@ -39,7 +39,7 @@ function showSetup(step) {
     step = step || state.setupStep || "server";
     state.setupStep = step;
     ({ server: stepServer, retroarch: stepRetroarch, tools: stepTools, name: stepName, pair: stepPair, storage: stepStorage, cores: stepCores, cheevos: stepCheevos,
-       done: stepDone, status: stepStatus, look: stepLook, report: stepReport, saves: stepSaves, remove: stepRemove })[step](info);
+       done: stepDone, status: stepStatus, look: stepLook, report: stepReport, saves: stepSaves, conflicts: stepConflicts, remove: stepRemove })[step](info);
   }).catch(function (e) {
     setupFrame(null, "Can't reach the Parlorcade service", [el("p", "lead", e.message)],
       [button("Try again", "primary", function () { showSetup(step); })]);
@@ -51,8 +51,9 @@ function setupBack() {
   var step = state.setupStep;
   if (step === "status") { closeStatus(); return true; }
   if (step === "removing") return true;  // it can't be stopped halfway
-  if (step === "look" || step === "report" || step === "saves" || step === "remove") { showSetup("status"); return true; }
+  if (step === "look" || step === "report" || step === "saves" || step === "conflicts" || step === "remove") { showSetup("status"); return true; }
   if (step === "saves-delete") { showSetup("saves"); return true; }
+  if (step === "conflict") { state.conflictBack(); return true; }
   if (step === "server" && state.setup && state.setup.setup_done) { showSetup("status"); return true; }
   if (step === "retroarch" && state.raFrom === "status") { state.raFrom = null; showSetup("status"); return true; }
   if (step === "tools") { showSetup(state.toolsFrom === "status" ? "status" : "storage"); return true; }
@@ -470,6 +471,8 @@ function stepStatus(info) {
   option(left, "Emulators, BIOS and artwork", (c.wanted - c.missing.length) + " of " + c.wanted + " emulators, " +
       (info.tools.where === "drive" ? "on the games drive" : "on the TV"),
     function () { state.toolsFrom = "status"; showSetup("tools"); }, c.missing.length > 0);
+  if (info.conflicts) option(left, "Saves that differ", plural(info.conflicts, "save") + " to choose between this TV and RomM",
+    function () { showSetup("conflicts"); }, true);
   if (info.saves_aside.count) option(left, "Saves set aside", plural(info.saves_aside.count, "set") + ", " + mb(info.saves_aside.size),
     function () { showSetup("saves"); });
   option(left, "Change setup", "Server, name, where games go, and which emulators", function () { showSetup("server"); });

@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **Saves no longer get stuck after installing Parlorcade again.** If a game was played on another device meanwhile, its save on the TV stopped syncing, and only RetroArch's log said so. Now RomM's newest replaces the TV's if that's an older save of the same game that RomM still has. Otherwise Parlorcade asks which to keep when you start the game, and keeps the other one on the TV.
+
 ## 2026.12.8
 
 - **webOS 8, 9 and 10: Parlorcade starts.** LG leaves parts of Python out of these versions, and Parlorcade needed two of them.

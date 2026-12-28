@@ -4,7 +4,7 @@
 import collections, os, re, threading, time
 import urllib.parse
 
-from . import (achievements, aside, common, drives, emulators, firmware, installs, netplay, playing,
+from . import (achievements, aside, common, conflicts, drives, emulators, firmware, installs, netplay, playing,
                removal, retroarch, server, setup)
 
 
@@ -158,6 +158,18 @@ def saves_delete(ask):
         return 400, {"error": "Which saves?"}
     refused = aside.delete([str(i) for i in ids])
     return (409, {"error": refused}) if refused else (200, {"sets": aside.sets()})
+
+
+@route("GET", "/app/conflicts")
+def saves_differing(ask):
+    conflicts.look()
+    return 200, {"conflicts": conflicts.questions()}
+
+
+@route("POST", "/app/conflicts")
+def saves_chosen(ask):
+    refused = conflicts.answer(str(ask.body.get("id")), ask.body.get("keep"))
+    return (409, {"error": refused}) if refused else (200, {"ok": True})
 
 
 @route("GET", "/app/setup", paired=False)
@@ -559,7 +571,10 @@ def launch(ask):
             firmware.sync_firmware(ask.token, r.get("platform_id"), slug, force=True)
     except Exception as e:
         common.log(f"BIOS check before launch failed: {e}")
-    ok = playing.launch_game(where, emulators.CORES[slug][1])
+    try:
+        ok = playing.launch_game(where, emulators.CORES[slug][1], ask=True)
+    except conflicts.Undecided as e:
+        return 409, {"error": str(e), "conflict": e.question}
     return (200 if ok else 500), {"ok": ok}
 
 

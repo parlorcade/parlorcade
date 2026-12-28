@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Parlorcade contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Whose saves are on the TV: the question after another account is paired, and the sets put aside.
+// Whose saves are on the TV: the question after another account is paired, the sets put aside, and
+// saves that differ from RomM's.
 "use strict";
 
 function countSaves(t) {
@@ -47,7 +48,7 @@ function stepSaves() {
     .catch(function (e) { if (state.setupStep === "saves") $("s-msg").textContent = e.message; });
 }
 
-function setName(s) { return s.name ? s.name + (s.server ? " on " + hostOf(s.server) : "") : s.at ? "Unknown account" : s.id; }
+function setName(s) { return s.replaced ? "Replaced: " + s.name : s.name ? s.name + (s.server ? " on " + hostOf(s.server) : "") : s.at ? "Unknown account" : s.id; }
 function setsSize(sets) { return sets.reduce(function (n, s) { return n + s.size; }, 0); }
 
 function showSets(sets, pick) {
@@ -63,7 +64,7 @@ function showSets(sets, pick) {
   sets.forEach(function (s) {
     var b = el("button", "opt tick f" + (pick[s.id] ? " sel" : "")), text = el("div");
     text.appendChild(el("strong", "", setName(s)));
-    text.appendChild(el("span", "", countSaves(s) + ", " + mb(s.size) + (s.at ? ", " + new Date(s.at).toLocaleDateString() : "")));
+    text.appendChild(el("span", "", countSaves(s) + ", " + mb(s.size) + (s.at ? ", " + (s.replaced ? when(s.at) : new Date(s.at).toLocaleDateString()) : "")));
     b.appendChild(text);
     b.setAttribute("aria-pressed", String(!!pick[s.id]));
     b.addEventListener("click", function () {
@@ -76,7 +77,7 @@ function showSets(sets, pick) {
   });
   label();
   setupFrame(null, "Saves set aside", [
-    el("p", "lead", "From accounts this TV was paired with before. They take up " + mb(setsSize(sets)) + " and don’t sync. " +
+    el("p", "lead", "From accounts this TV was paired with before, or replaced when you chose another save. They take up " + mb(setsSize(sets)) + " and don’t sync. " +
       "The last set of an account comes back when it’s paired again and you choose to start fresh."),
     list
   ], [button("Back", "primary", setupBack), go]);
@@ -86,7 +87,7 @@ function confirmDelete(all, sets, pick) {
   state.setupStep = "saves-delete";
   var total = { saves: 0, states: 0 };
   sets.forEach(function (s) { total.saves += s.saves; total.states += s.states; });
-  setupFrame(null, "Delete " + (sets.length > 1 ? sets.length + " sets of saves" : sets[0].name ? "the saves of " + setName(sets[0]) : "this set of saves") + "?", [
+  setupFrame(null, "Delete " + (sets.length > 1 ? sets.length + " sets of saves" : sets[0].name && !sets[0].replaced ? "the saves of " + setName(sets[0]) : "this set of saves") + "?", [
     el("p", "lead", "This deletes " + countSaves(total) + " (" + mb(setsSize(sets)) + ") from the TV. Any that never reached RomM are gone for good."),
     el("p", "small", "What’s in RomM stays there, and so do the saves in use on this TV.")
   ], [button("Keep them", "primary", function () { state.setupStep = "saves"; showSets(all, pick); }), button("Delete", "danger", function () {
@@ -96,4 +97,79 @@ function confirmDelete(all, sets, pick) {
       showSets(r.sets, {});
     }).catch(function (e) { $("s-msg").textContent = e.message; });
   })]);
+}
+
+// Start a game. If its save differs from RomM's, ask which to keep first.
+function startGame(r, failed) {
+  toast("Starting " + r.name + "…");
+  api("/launch", { rom_id: r.id }).catch(function (e) {
+    if (!(e.data && e.data.conflict)) return failed(e.message);
+    var from = document.activeElement, onPage = !$("detail").hidden;
+    $("toast").hidden = true;
+    askConflict(e.data.conflict, true, function (chosen) {
+      state.setupStep = null;
+      $("setup").hidden = true;
+      $("main").hidden = false;
+      $("detail").hidden = !onPage;
+      placeRail();
+      focus(from === document.body ? $("resume") : from);
+      if (chosen) startGame(r, failed);  // it may have another one
+    });
+  });
+}
+
+function when(at) {
+  return at ? new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+}
+function conflictName(q) { return q.state ? "save state" + (q.slot && q.slot !== "0" ? " " + q.slot : "") : "save"; }
+
+// starting: on the way into the game. done(true) once chosen, done(false) on Back.
+function askConflict(q, starting, done) {
+  setupScreen();
+  state.setupStep = "conflict";
+  state.conflictBack = function () { done(false); };
+  placeRail();
+  var list = el("div", "looks"), what = conflictName(q), busy = false;
+  var option = function (title, text, keep) {
+    var b = el("button", "look f");
+    b.appendChild(el("strong", "", title));
+    b.appendChild(el("span", "", text));
+    b.addEventListener("click", function () {
+      if (busy) return;
+      busy = true;
+      $("s-msg").textContent = keep === "later" ? "" : "One moment…";
+      api("/conflicts", { id: q.id, keep: keep }).then(function () { if (state.setupStep === "conflict") done(true); })
+        .catch(function (e) { busy = false; if (state.setupStep === "conflict") $("s-msg").textContent = e.message; });
+    });
+    list.appendChild(b);
+  };
+  option("This TV’s", "Written " + when(q.tv_at) + ", " + mb(q.size) + ". It’s sent to RomM.", "tv");
+  option("RomM’s", (q.romm_at ? "Sent there " + when(q.romm_at) + ". " : "") + "It’s downloaded to this TV.", "romm");
+  if (starting) option("Decide later", "Start with this TV’s. It doesn’t sync until you choose.", "later");
+  setupFrame(null, "Which " + what + " do you want to keep?", [
+    el("p", "lead", q.game + (q.emulator ? " (" + q.emulator + ")" : "") + " has a different " + what + " on this TV than in RomM, and Parlorcade can’t tell which one is newer."),
+    list,
+    el("p", "small", "The other one stays on this TV, under This TV → Saves set aside. A save’s time changes whenever its game is closed, even if you didn’t save.")
+  ], starting ? [] : [button("Back", "primary", setupBack)]);
+}
+
+function stepConflicts() {
+  setupFrame(null, "Saves that differ", [el("p", "lead", "Looking…")], [button("Back", "primary", setupBack)]);
+  api("/conflicts").then(function (r) {
+    if (state.setupStep !== "conflicts") return;
+    if (!r.conflicts.length) {
+      return setupFrame(null, "Saves that differ", [el("p", "lead", "There are none.")], [button("Back", "primary", setupBack)]);
+    }
+    var list = el("div", "looks");
+    r.conflicts.forEach(function (q) {
+      var b = el("button", "look f");
+      b.appendChild(el("strong", "", q.game));
+      b.appendChild(el("span", "", (q.state ? "Save state" + conflictName(q).slice(10) : "Save") + (q.emulator ? " in " + q.emulator : "") + ", here from " + when(q.tv_at) + (q.romm_at ? ", in RomM from " + when(q.romm_at) : "")));
+      b.addEventListener("click", function () { askConflict(q, false, function () { showSetup("conflicts"); }); });
+      list.appendChild(b);
+    });
+    setupFrame(null, "Saves that differ", [
+      el("p", "lead", "These are different on this TV and in RomM, and don’t sync until you choose which to keep."), list
+    ], [button("Back", "primary", setupBack)]);
+  }).catch(function (e) { if (state.setupStep === "conflicts") $("s-msg").textContent = e.message; });
 }
