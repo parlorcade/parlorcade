@@ -112,7 +112,7 @@ def sets(notes=None):
     for n in names:
         of = notes["sets"].get(n) or {}
         out.append(dict(tally(folder(n)), id=n, name=of.get("name"), server=of.get("server"),
-                        account=of.get("account"), at=of.get("at") or ""))
+                        account=of.get("account"), at=of.get("at") or "", replaced=of.get("replaced") is True))
     return sorted(out, key=lambda s: (s["at"], s["id"]), reverse=True)
 
 

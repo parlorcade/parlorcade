@@ -131,16 +131,15 @@ A save goes to RomM a few seconds after RetroArch closes. Close the game with **
 
 ### RetroArch reports a conflict
 
-The TV and RomM have different saves for a game, and RetroArch can't tell which one you want. That happens when a game was played on two devices without syncing in between, or after switching to another RomM server or account that has a save for it too. RetroArch leaves both alone, and that save doesn't sync until you choose:
+The TV and RomM have different saves for a game, and nothing says which one is newer. That happens when a game was played on two devices without syncing in between, after installing Parlorcade again, or after switching to another RomM server or account that has a save for it too.
 
-- **Keep the TV's:** delete the game's save in RomM. The TV sends its own after the next game.
-- **Keep RomM's:** move the TV's file out of RetroArch's `saves` or `states` folder, over SSH for example. RetroArch fetches RomM's the next time it starts.
+If RomM still has the TV's save among its older ones, Parlorcade takes the newest from RomM by itself. Otherwise it asks which one to keep when you start the game. **Decide later** starts it with the TV's save, which doesn't sync until you choose. **This TV → Saves that differ** lists them all, and is only there if there are any.
 
-Download a copy from RomM first if you aren't sure.
+The save you didn't choose stays on the TV, under **This TV → Saves set aside**, as **Replaced by another save**. To use it after all, copy it over SSH, with RetroArch closed, from `parlorcade-saves/replaced-<date>` in RetroArch's folder to the same place under `saves` or `states`. It's sent to RomM after the next game.
 
 ### Pairing with another account
 
-If the TV has saves from another account, Parlorcade asks about them right after pairing. **Start fresh** sets them aside on the TV; **Keep them here** sends them to the new account where it has none. A save that differs on both sides is left alone, [as above](#retroarch-reports-a-conflict).
+If the TV has saves from another account, Parlorcade asks about them right after pairing. **Start fresh** sets them aside on the TV; **Keep them here** sends them to the new account where it has none. If a save differs on both sides, Parlorcade asks which to keep, [as above](#retroarch-reports-a-conflict).
 
 - **Saves you set aside come back** when their account is paired again and you choose **Start fresh**. If you chose **Keep them here** by mistake, the ones already sent are in the new account's RomM and have to be deleted there.
 - **To free the space**, open **This TV → Saves set aside**. Deleting a set there is final: a save that never reached RomM is gone.

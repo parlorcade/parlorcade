@@ -3,7 +3,7 @@
 """What setup and This TV show, and the report on a TV."""
 import os, re
 
-from . import (achievements, aside, common, drives, emulators, installs, playing, retroarch, screensaver,
+from . import (achievements, aside, common, conflicts, drives, emulators, installs, playing, retroarch, screensaver,
                server)
 
 
@@ -15,6 +15,7 @@ def setup_info():
     kept = aside.sets()
     return {
         "saves_aside": {"count": len(kept), "size": sum(s["size"] for s in kept)},
+        "conflicts": len(conflicts.questions()) if common.took_over() else 0,
         "version": common.VERSION, "preview": common.PREVIEW, "server": common.SERVER or None, "name": server.tv_name(),
         "setup_done": bool(cfg.get("setup_done")),
         "storage": {"uuid": cfg.get("storage_uuid"), "drives": drives.usb_drives(),

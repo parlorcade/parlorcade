@@ -169,8 +169,7 @@ $("resume").addEventListener("click", function () {
   var r = state.heroItem || state.resume;
   if (!r || !r.id) return;
   if (state.heroItem && !r.installed) { openDetail(r.id, $("resume")); return; }
-  toast("Starting " + r.name + "…");
-  api("/launch", { rom_id: r.id }).catch(function (e) { toast(e.message); });
+  startGame(r, toast);
 });
 
 // Console look: the focused game's art fills the background, and its name sits

@@ -6,8 +6,8 @@ RetroArch syncs when it starts, and when it returns to its own menu after a
 game. It doesn't when it quits, however it's closed, so a save would reach RomM
 only with the next game on this TV. This does the plain part of what it would
 have done, by the same rules (tasks/task_cloudsync.c): send files that changed
-here since the last sync and didn't change in RomM, or that are new. Anything
-else, like a change on both sides, is left for RetroArch to settle.
+here since the last sync and didn't change in RomM, or that are new. A change
+on both sides is left alone, for conflicts.py to settle.
 
 And it loads a game's save before its sync has brought the newer one, as we
 start it with the game. It would then write the old one back when it closes, and
@@ -15,7 +15,7 @@ that would be sent. So the newer ones are fetched before it starts."""
 import base64, hashlib, json, os, time
 import urllib.error, urllib.parse, urllib.request
 
-from . import aside, common, playing, relay
+from . import aside, common, conflicts, playing, relay
 
 MANIFEST = os.path.join(common.RA, "downloads", "manifest.local")  # RetroArch's record of the last sync
 KINDS = {"saves": "savefile_directory", "states": "savestate_directory"}
@@ -56,6 +56,21 @@ def on_tv():
     return out
 
 
+def here_and_synced():
+    """{path: checksum} of what's on the TV, and of RetroArch's record of the last sync."""
+    with common.as_retroarch():
+        try:
+            with open(MANIFEST) as f:
+                return on_tv(), by_path(json.load(f))
+        except FileNotFoundError:
+            return on_tv(), {}
+
+
+def romms(paired, timeout=90):
+    """{path: checksum} of what RomM has."""
+    return by_path(json.loads(ask_relay("GET", relay.MANIFEST, paired, timeout=timeout)))
+
+
 def to_send(here, synced, romm):
     """The files that only changed here, from {path: checksum} of each side: RomM
     still has what was last synced, or neither knows the file. Not one that was
@@ -87,22 +102,27 @@ def ask_relay(method, rel, paired, body=None, timeout=90):
         raise
 
 
+def belongs(path, game):
+    return f"/{game}." in path or f"/{game}/" in path
+
+
 def to_fetch(here, synced, romm, game):
     """The files that only changed in RomM, or are new there. `game`'s first: the
     others matter too, as some emulators name saves after something else."""
-    def its(p):
-        return f"/{game}." in p or f"/{game}/" in p
     return sorted((p for p, h in romm.items() if h and h != here.get(p) and here.get(p) == synced.get(p)
-                   and p.split("/")[0] in KINDS and os.path.normpath(p) == p), key=lambda p: (not its(p), p))
+                   and p.split("/")[0] in KINDS and os.path.normpath(p) == p), key=lambda p: (not belongs(p, game), p))
 
 
 def fetch_saves(game):
     """Bring saves that are newer in RomM, before `game` is started. If RomM
-    can't be reached or is slow, the game starts with what's here."""
+    can't be reached or is slow, the game starts with what's here. True if they
+    were at least compared, and so conflicts.FOUND is up to date."""
+    looks = conflicts.FOUND["looks"]
     try:
         _fetch_saves(game, time.monotonic() + FETCH_MAX)
     except Exception as e:  # noqa: BLE001 - never in the way of playing
         common.log(f"saves: couldn't look for newer ones before the game: {e}")
+    return conflicts.FOUND["looks"] != looks
 
 
 def _fetch_saves(game, until):
@@ -114,36 +134,38 @@ def _fetch_saves(game, until):
         if time.monotonic() >= until:
             raise TimeoutError("RomM took too long")
         return max(until - time.monotonic(), 1)
-    romm = by_path(json.loads(ask_relay("GET", relay.MANIFEST, paired, timeout=left())))
-    with common.as_retroarch():
-        here = on_tv()
-        try:
-            with open(MANIFEST) as f:
-                synced = by_path(json.load(f))
-        except FileNotFoundError:
-            synced = {}
+    romm = romms(paired, left())
+    here, synced = here_and_synced()
+    conflicts.sort(here, synced, romm, paired, left())
     got = []
     try:
         for rel in to_fetch(here, synced, romm, game):
             body = ask_relay("GET", rel, paired, timeout=left())
             if hashlib.md5(body).hexdigest() != romm[rel]:
                 continue  # changed again meanwhile, or cut short
-            p = os.path.join(common.RA, rel)
-            with common.LOCK:
-                if pairing() != paired:
-                    break
-                with common.as_retroarch():
-                    if (common.md5(p) if os.path.lexists(p) else None) != here.get(rel):
-                        continue
-                    os.makedirs(os.path.dirname(p), exist_ok=True)
-                    with common.fresh(p + ".parlorcade-tmp", "wb") as f:
-                        f.write(body)
-                    os.replace(p + ".parlorcade-tmp", p)
+            if not place(rel, body, here.get(rel), paired):
+                continue
             got.append(rel)
             note({rel: romm[rel]}, paired)
     finally:
         if got:
             common.log(f"newer in RomM, fetched before the game: {', '.join(got)}")
+
+
+def place(rel, body, was, paired):
+    """Write a save from RomM over the one here, if that's still `was`."""
+    p = os.path.join(common.RA, rel)
+    with common.LOCK:
+        if pairing() != paired:
+            raise Switched("the RomM server was changed")
+        with common.as_retroarch():
+            if (common.md5(p) if os.path.lexists(p) else None) != was:
+                return False
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with common.fresh(p + ".parlorcade-tmp", "wb") as f:
+                f.write(body)
+            os.replace(p + ".parlorcade-tmp", p)
+    return True
 
 
 def note(same, paired):
@@ -176,7 +198,8 @@ def forget():
     """Drop RetroArch's record of the last sync, which was with another server or
     account. By that record, a different save there would be a newer one and
     replace the TV's. Without it, RetroArch sends what isn't there yet, and
-    leaves both alone where they differ."""
+    leaves both alone where they differ, and the app asks (conflicts.py)."""
+    conflicts.FOUND["files"] = {}
     if not os.path.lexists(MANIFEST):  # never synced, or RetroArch isn't installed
         return
     with common.as_retroarch():
@@ -194,16 +217,11 @@ def send_saves():
         return []
     if not aside.ready():
         raise Switched("these are another account's, and wait for an answer in the app")
-    with common.as_retroarch():
-        here = on_tv()
-        try:
-            with open(MANIFEST) as f:
-                synced = by_path(json.load(f))
-        except FileNotFoundError:
-            synced = {}
+    here, synced = here_and_synced()
     if all(synced.get(p) == h for p, h in here.items()):
         return []
-    romm = by_path(json.loads(ask_relay("GET", relay.MANIFEST, paired)))
+    romm = romms(paired)
+    conflicts.sort(here, synced, romm, paired)
     # The same on both sides, but not in the record: a save was sent, and then
     # the record couldn't be written, or RetroArch was opened.
     note({p: h for p, h in here.items() if romm.get(p) == h != synced.get(p)}, paired)

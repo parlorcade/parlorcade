@@ -41,7 +41,7 @@ If the TV is deleted in RomM, the app says it was signed out and offers a new co
 RetroArch has one set of saves. If you pair the TV with another account, on the same server or a new one, Parlorcade asks what to do with the ones on it, and nothing syncs until you answer:
 
 - **Start fresh** sets them aside on the TV, in `parlorcade-saves` in RetroArch's folder. They come back when that account is paired again and you start fresh then too. It's a move, so it takes no extra room, and one that's interrupted is finished the next time the TV is on. The TV's RetroAchievements sign-in and RetroArch's record of the last sync go and come back with them, so a save that got newer in RomM meanwhile is simply downloaded.
-- **Keep them here** leaves them and the RetroAchievements sign-in in use, and sends the new account the saves it doesn't have. The record of the last sync is cleared, so a different save in RomM doesn't replace the TV's: RetroArch leaves both alone.
+- **Keep them here** leaves them and the RetroAchievements sign-in in use, and sends the new account the saves it doesn't have. The record of the last sync is cleared, so a different save in RomM doesn't replace the TV's unless RomM still has that one too. Otherwise the app asks which to keep.
 
 If there are no saves to ask about, it's a fresh start. The record is also cleared when you connect a RetroArch that synced with somewhere else before. While a move is unfinished or the question is open, nothing syncs and Parlorcade starts no games. If the note of whose saves these are (`saves.json`) is damaged, it asks instead of guessing. Pairing again with the same account asks nothing and keeps the record. Play time that hasn't reached RomM yet waits for the account it was played under.
 
@@ -57,7 +57,10 @@ When RetroArch closes after a Play, the service reopens Parlorcade, unless somet
 
 RetroArch's Cloud Sync speaks WebDAV, and RomM 5.5 offers a WebDAV endpoint for it (`/api/sync/retroarch`). RetroArch can only sign in with a username and password, so instead of storing your RomM password, RetroArch signs in to a relay inside the service, which forwards only those sync requests to RomM with the device token. Saves and save states sync; RetroArch's settings don't.
 
-RetroArch syncs when it starts, but a game started from Parlorcade has loaded its save by then. So before starting one, the service fetches the saves that are newer in RomM, for up to 10 seconds; if RomM can't be reached, the game starts with the save on the TV. RetroArch doesn't sync when it quits either, so once it has closed, the service sends the saves that changed on the TV, by RetroArch's own rules. If a save changed in RomM too since the last sync, it's left alone: RetroArch keeps both as they are and says there's a conflict.
+RetroArch syncs when it starts, but a game started from Parlorcade has loaded its save by then. So before starting one, the service fetches the saves that are newer in RomM, for up to 10 seconds; if RomM can't be reached, the game starts with the save on the TV. RetroArch doesn't sync when it quits either, so once it has closed, the service sends the saves that changed on the TV, by RetroArch's own rules. If a save changed in RomM too since the last sync, or there's no record of one, RetroArch leaves both alone, and the service settles it:
+
+- **RomM keeps a game's older saves.** If the TV's is one of them, by name and checksum, the newest from RomM replaces it before the next game.
+- **Otherwise the app asks** when you start the game. That goes for save states too, as RomM keeps only the latest. The one you don't choose is kept in `parlorcade-saves` in RetroArch's folder.
 
 ## RetroAchievements
 

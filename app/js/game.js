@@ -174,10 +174,8 @@ function markCard(id, installed) {
 }
 
 function play() {
-  var r = state.detail;
   $("d-msg").textContent = "";
-  toast("Starting " + r.name + "…");
-  api("/launch", { rom_id: r.id }).catch(function (e) { $("d-msg").textContent = e.message; });
+  startGame(state.detail, function (msg) { $("d-msg").textContent = msg; });
 }
 
 function removeGame() {

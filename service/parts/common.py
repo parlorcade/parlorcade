@@ -460,7 +460,7 @@ def signed_out():
     return bool(t) and t == REFUSED["token"]
 
 
-def api(method, path, body=None, token=None, raw=False, server=None):
+def api(method, path, body=None, token=None, raw=False, server=None, timeout=30):
     server = server or getattr(token, "server", None) or SERVER
     if not server:
         raise RuntimeError("no RomM server set up yet: choose one in the app")
@@ -473,7 +473,7 @@ def api(method, path, body=None, token=None, raw=False, server=None):
     if token:
         req.add_header("Authorization", "Bearer " + token)
     try:
-        resp = _opener.open(req, timeout=30)
+        resp = _opener.open(req, timeout=timeout)
     except urllib.error.HTTPError as e:
         if token and e.code == 401:
             REFUSED["token"] = str(token)
