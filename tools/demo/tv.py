@@ -22,69 +22,14 @@ os.environ.update(PARLORCADE_HOME=DATA, PARLORCADE_PREVIEW="1", PARLORCADE_APP_D
 os.environ.setdefault("ROMM_URL", "http://127.0.0.1:8099")
 sys.path.insert(0, os.path.join(ROOT, "service"))
 sys.dont_write_bytecode = True
-from parts import achievements, appapi, common, drives, emulators, installs, main, netplay, playing, retroarch, server  # noqa: E402
+import madeup  # noqa: E402
+from parts import appapi, common, drives, emulators, installs, main, netplay, playing, retroarch, server  # noqa: E402
 
 common.VERSION = "2026.12.7"
 server.device_identifier = lambda: "parlorcade-demo-tv"
 
 # Installed on the pretend TV, last played first: file name, hours, days ago.
-PLAYED = [("Tobu Tobu Girl Deluxe.gb", 3.2, 0.1), ("Annalog.nes", 6.4, 1), ("uCity.gbc", 9.7, 2),
-          ("Dawn Will Come.gb", 1.8, 4), ("Shock Lobster.gb", 0.9, 6), ("Attack on Voxelburg.gba", 0.6, 9),
-          ("Big2Small.gb", 2.1, 12), ("Thwaite.nes", 0.4, 20)]
-
-# Made-up achievements, so those screens have something to show: title,
-# description, points, badge (a drawing below), days since earned or None.
-ACHIEVEMENTS = {
-    "Annalog.nes": [
-        ("Hello, World", "Reprogram your first machine", 5, "gear", 9), ("Going Up", "Get an elevator running", 5, "arrow", 9),
-        ("Into the Ruins", "Leave the village behind", 10, "flag", 7), ("Spare Parts", "Find a new instruction", 10, "gem", 5),
-        ("Safe Crossing", "Pass the crypt without a scratch", 10, "heart", 1), ("Night Watch", "Slip past every guard", 25, "star", None),
-        ("Heavy Lifting", "Move a crate with the crane", 10, "arrow", None), ("Collector", "Find every keepsake", 25, "gem", None),
-        ("Elegant Code", "Solve a puzzle in four lines", 25, "gear", None), ("Homecoming", "Finish the story", 50, "crown", None)],
-    "Tobu Tobu Girl Deluxe.gb": [
-        ("Lift-off", "Finish the first stage", 5, "arrow", 3), ("Feather Light", "Bounce ten times without landing", 10, "star", 0.1),
-        ("Cat Rescuer", "Reach the top of every stage", 25, "heart", None), ("Sky High", "Finish a stage with a perfect score", 50, "crown", None)],
-}
-BADGES = {  # 8x8 pixels, and a color
-    "gear": ("#5ad1ff", "00100100 01111110 11111111 01100110 01100110 11111111 01111110 00100100"),
-    "arrow": ("#7dffa0", "00011000 00111100 01111110 11111111 00111100 00111100 00111100 00111100"),
-    "flag": ("#ff7a3d", "01000000 01111100 01111111 01111111 01111100 01000000 01000000 11100000"),
-    "gem": ("#c792ff", "00000000 01111110 11011011 11111111 01111110 00111100 00011000 00000000"),
-    "heart": ("#ff5d8f", "00000000 01100110 11111111 11111111 11111111 01111110 00111100 00011000"),
-    "star": ("#ffd23f", "00011000 00011000 11111111 01111110 00111100 01111110 01100110 11000011"),
-    "crown": ("#ffd23f", "00000000 10011001 11011011 11111111 11111111 11111111 00000000 11111111")}
-
-
-def draw_badges():
-    os.makedirs(os.path.join(APP, "badges"), exist_ok=True)
-    for name, (color, rows) in BADGES.items():
-        dots = "".join(f'<rect x="{x + 2}" y="{y + 2}" width="1.02" height="1.02"/>'
-                       for y, row in enumerate(rows.split()) for x, on in enumerate(row) if on == "1")
-        for lock in ("", "_lock"):
-            with open(os.path.join(APP, "badges", name + lock + ".svg"), "w") as f:
-                f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="96" height="96"><rect width="12" height="12" '
-                        f'fill="{"#2a2833" if lock else "#241a3a"}"/><g fill="{"#77738a" if lock else color}">{dots}</g></svg>')
-
-
-def pretend_achievements(roms):
-    day = lambda d: time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() - d * 86400))
-    page = "http://127.0.0.1:8767/badges/"
-
-    def of_game(r, token):
-        items = [{"title": t, "description": d, "points": p, "type": None, "badge": page + b + ".svg",
-                  "badge_lock": page + b + "_lock.svg", "earned": None if ago is None else day(ago)}
-                 for t, d, p, b, ago in ACHIEVEMENTS.get(r.get("fs_name"), [])]
-        got = [i for i in items if i["earned"]]
-        return {"total": len(items), "earned": len(got), "points": sum(i["points"] for i in items),
-                "earned_points": sum(i["points"] for i in got), "updated": max((i["earned"] for i in got), default=None),
-                "items": items} if items else None
-
-    def recent(token, limit=12):
-        out = [dict(i, id=roms[n]["id"], game=roms[n]["name"], platform=roms[n]["platform_display_name"], date=i["earned"])
-               for n in ACHIEVEMENTS if n in roms for i in of_game(roms[n], token)["items"] if i["earned"]]
-        return {"items": sorted(out, key=lambda i: i["date"], reverse=True)[:limit], "pending": False}
-    achievements.rom_achievements, achievements.recent_unlocks = of_game, recent
-    achievements.cheevos_load = lambda: {"username": "demo", "token": "demo"}
+PLAYED = [("Tobu Tobu Girl Deluxe.gb", 3.2, 0.1)] + [(name, *when) for name, when in madeup.PLAYED.items()]
 
 
 def pretend():
@@ -121,7 +66,7 @@ def pretend():
     if code != 200:
         sys.exit(f"RomM answered {code}: pair again with tv.py pair")
     roms = {r["fs_name"]: r for r in res["items"]}
-    pretend_achievements(roms)
+    madeup.achievements(roms)
     games, totals, order, now = {}, {}, [], time.time()
     for name, hours, days in PLAYED:
         r = roms.get(name)
@@ -135,19 +80,7 @@ def pretend():
                                 "last": playing.iso(now - days * 86400)}
         order.append(path)
     playing.recent_paths = lambda: order
-    # Made-up rooms: the real lobby would put strangers' names in screenshots.
-    netplay.nickname = lambda: "Living Room TV"
-    rooms = []
-    for i, (name, host, lan, ver) in enumerate((("Thwaite.nes", "Handheld", True, True),
-                                                ("RHDE - Furniture Fight.nes", "sofa-two", False, True),
-                                                ("Concentration Room.nes", "pixelpair", False, True))):
-        r = roms.get(name)
-        if r:
-            rooms.append(dict(installs.slim_rom(r, {"games": games}), room={
-                "id": f"demo:{i}", "host": host, "country": "", "game": r["name"], "core": "FCEUmm",
-                "core_so": "fceumm_libretro.so", "lan": lan, "same_version": ver, "password": False,
-                "relay": not lan, "mine": False, "retroarch": "1.22.2"}))
-    netplay.netplay_rooms = lambda token: (rooms, [])
+    madeup.rooms(roms)
     installs.save_tracked({"games": games})
     playing.save_play({"pending": [], "totals": totals})
 
@@ -160,7 +93,6 @@ def app_files():
         link = os.path.join(APP, n)
         if n not in ("version.js", "key.js") and not os.path.lexists(link):
             os.symlink(os.path.join(src, n), link)
-    draw_badges()
     with open(os.path.join(APP, "version.js"), "w") as f:
         f.write('window.PARLORCADE_BUILD = { version: "%s", port: 8766, preview: false, appId: "demo" };\n' % common.VERSION)
 
