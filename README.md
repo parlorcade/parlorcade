@@ -56,6 +56,8 @@ After that, Parlorcade is the last icon in the row of apps on the TV's Home scre
 
 **To update,** open Parlorcade in the Homebrew Channel and choose **Update**, then open the app once. The Homebrew Channel doesn't announce new versions. To hear about them, watch this repository's releases on GitHub.
 
+**Still on 2026.12.6?** The app's ID changed after it, so that version isn't offered updates. Choose **This TV → Remove Parlorcade**, then install it again as above. Your saves stay on the TV, and you choose whether your games do.
+
 To remove it, use **This TV → Remove Parlorcade** and not just the Homebrew Channel. That way you choose what goes with it, and RetroArch is put back while you watch.
 
 If something doesn't work, start with [Troubleshooting](docs/troubleshooting.md). Whether it works or not, **This TV → Report this TV** helps me fill in the list of TVs.

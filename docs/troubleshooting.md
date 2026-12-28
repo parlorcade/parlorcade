@@ -22,6 +22,8 @@ Then leave the list and open it again. The TV needs internet access for this.
 
 Open Parlorcade in the Homebrew Channel and choose **Update**, then open the app once: that updates its background service too. The Homebrew Channel doesn't announce new versions. This TV shows which one you have.
 
+**2026.12.6 isn't offered updates,** because the app's ID changed after it. Choose **This TV → Remove Parlorcade**, then install it again from the Homebrew Channel. Your saves stay on the TV, and you choose whether your games do.
+
 ### "Parlorcade couldn't set itself up"
 
 The line under the title says what stopped it.
@@ -133,7 +135,9 @@ A save goes to RomM a few seconds after RetroArch closes. Close the game with **
 
 The TV and RomM have different saves for a game, and nothing says which one is newer. That happens when a game was played on two devices without syncing in between, after installing Parlorcade again, or after switching to another RomM server or account that has a save for it too.
 
-If the TV's save is an older one of the same game that RomM still has, Parlorcade takes the newest from RomM by itself. Otherwise it asks which one to keep when you start the game. **Decide later** starts it with the TV's save, which doesn't sync until you choose. It asks again once either save has changed. **This TV → Saves that differ** lists them all, and is only there if there are any.
+If the TV's save is an older one of the same game that RomM still has, Parlorcade takes the newest from RomM by itself. Otherwise it asks which one to keep when you start the game. **Decide later** starts it with the TV's save, which doesn't sync until you choose. It asks again once either save has changed or the TV has restarted. **This TV → Saves that differ** lists them all, and is only there if there are any.
+
+Some emulators add a number to a save's name, such as `Game.0.srm` for some 3DO games. Parlorcade doesn't ask about those when you start the game, so choose under **This TV → Saves that differ**.
 
 The save you didn't choose stays on the TV, under **This TV → Saves set aside**, as **Replaced** with the game's name and the time you chose. Each choice has its own folder. To use that save after all, over SSH and with RetroArch closed:
 
