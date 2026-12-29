@@ -157,21 +157,11 @@ def connected():
     return took_over() and os.path.isdir(app_dir())
 
 
-def package_defaults():
-    """defaults.json from the package: a build can preset the RomM server
-    (build.sh ROMM_SERVER=...), so TVs set up from it only confirm the address."""
-    try:
-        with open(os.path.join(HERE, "defaults.json")) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
-
-
 def preset_server():
-    """config.json's server; else the package's preset, saved to config.json."""
+    """config.json's server; else ROMM_URL's, for the demo (tools/demo/tv.py)."""
     cfg = load_config()
     if not cfg.get("server"):
-        url = os.environ.get("ROMM_URL") or package_defaults().get("server")
+        url = os.environ.get("ROMM_URL")
         if url and not PREVIEW:
             cfg["server"] = url.rstrip("/")
             save_config(cfg)
@@ -577,4 +567,4 @@ RELAY_URL = f"http://127.0.0.1:{RELAY_PORT}/api/sync/retroarch/"
 
 def app_dir():
     return os.environ.get("PARLORCADE_APP_DIR") or os.path.join(
-        "/media/developer/apps/usr/palm/applications", APP_ID + (".preview" if PREVIEW else ""))
+        "/media/developer/apps/usr/palm/applications", APP_ID)

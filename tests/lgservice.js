@@ -101,7 +101,7 @@ if (process.argv[2] === "again") {
 
   // Only Parlorcade's own app can have it installed, or switched back on.
   write("install.sh", "touch " + T + "/installed\necho ok 1\n");
-  for (var other of ["org.example.app", "io.github.parlorcade.webos.preview", ""]) {
+  for (var other of ["org.example.app", "io.github.parlorcade.webos.other", ""]) {
     assert.ok(/only Parlorcade's own app/.test((await call("install", other)).errorText), other);
   }
   assert.ok(!fs.existsSync(T + "/installed"));

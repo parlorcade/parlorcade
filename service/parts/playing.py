@@ -58,7 +58,7 @@ def playing_rom():
         return None
     started, argv, pid = p
     if any(a.startswith("--max-frames=") for a in argv):
-        return None  # a system test (systest.py), not someone playing
+        return None  # a system test (tools/systest.py), not someone playing
     # Opened by itself, it gets webOS's launch parameters there: {"@system_native_app": true, ...}
     content = argv[-1] if len(argv) > 1 and argv[-1].startswith("/") and not argv[-1].endswith(".so") else None
     # Loaded from RetroArch's own menu after it started: history has it first.

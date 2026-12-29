@@ -57,7 +57,7 @@ def cmd_serve():
             time.sleep(5)
             try:
                 relay.start_relay()
-                relay.publish_app_key()  # the preview app is reinstalled often
+                relay.publish_app_key()
             except OSError as e:
                 common.log(f"app key: {e}")
     threading.Thread(target=playing.now_playing_loop, daemon=True).start()

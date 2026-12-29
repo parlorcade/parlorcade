@@ -123,14 +123,13 @@ def device_identifier():
                 break
         except OSError:
             pass
-    # A preview is a device of its own, next to the real app's.
-    return "webos-" + name + ("-preview" if common.PREVIEW else "")
+    return "webos-" + name
 
 
 def pair_init(server=None):
     code, r = common.api("POST", "/api/auth/device/init", {
         "client_device_identifier": device_identifier(),
-        "name": tv_name() + (" (preview)" if common.PREVIEW else ""),
+        "name": tv_name(),
         "client": "parlorcade",
         "platform": "webos",
         "client_version": common.VERSION,
