@@ -52,7 +52,7 @@ function setupBack() {
   if (step === "status") { closeStatus(); return true; }
   if (step === "removing") return true;  // it can't be stopped halfway
   if (step === "look" || step === "report" || step === "saves" || step === "conflicts" || step === "remove") { showSetup("status"); return true; }
-  if (step === "saves-delete") { showSetup("saves"); return true; }
+  if (step === "saves-delete" || step === "saves-use") { showSetup("saves"); return true; }
   if (step === "conflict") { state.conflictBack(); return true; }
   if (step === "server" && state.setup && state.setup.setup_done) { showSetup("status"); return true; }
   if (step === "retroarch" && state.raFrom === "status") { state.raFrom = null; showSetup("status"); return true; }

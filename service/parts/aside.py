@@ -12,7 +12,10 @@ is put aside and comes back too, or one person would earn for another.
 
 Setting aside is a move within RetroArch's folder, so it takes no room and
 can't run out of it. What is about to move is written down first (`move`), and
-finished the next time if the TV goes off halfway."""
+finished the next time if the TV goes off halfway.
+
+The save that wasn't chosen where two differed is a set too (conflicts.py),
+marked `replaced`. It doesn't come back with an account; `of` says whose it is."""
 import json, os, re, shutil, time
 
 from . import achievements, common, playing, relay, saves
@@ -102,8 +105,8 @@ def any_saves():
 
 
 def sets(notes=None):
-    """The sets put aside, newest first."""
-    notes = notes or load()
+    """The sets put aside, newest first. usable: a replaced save of the paired account's."""
+    notes, me = notes or load(), paired_as()
     try:
         names = [n for n in os.listdir(folder()) if os.path.isdir(folder(n)) and not os.path.islink(folder(n))]
     except OSError:
@@ -112,13 +115,53 @@ def sets(notes=None):
     for n in names:
         of = notes["sets"].get(n) or {}
         out.append(dict(tally(folder(n)), id=n, name=of.get("name"), server=of.get("server"),
-                        account=of.get("account"), at=of.get("at") or "", replaced=of.get("replaced") is True))
+                        account=of.get("account"), at=of.get("at") or "", replaced=of.get("replaced") is True,
+                        usable=of.get("replaced") is True and bool(me) and of.get("of") == [me["server"], me["account"]]))
     return sorted(out, key=lambda s: (s["at"], s["id"]), reverse=True)
 
 
 def set_of(who, notes):
     """The set to give back to this account: the last one put aside for it."""
     return next((s for s in sets(notes) if s["account"] and same(s, who)), None)
+
+
+def contents(n):
+    """{path: contents} of a set."""
+    out = {}
+    with common.as_retroarch():
+        for kind in saves.KINDS:
+            for d, _, names in os.walk(folder(n, kind)):
+                for p in (os.path.join(d, x) for x in names):
+                    if os.path.isfile(p) and not os.path.islink(p):
+                        with open(p, "rb") as f:
+                            out[os.path.relpath(p, folder(n))] = f.read()
+    return out
+
+
+def add_replaced(files):
+    """Keep a save that something else takes the place of, {path: contents}, as
+    a set of its own. Not twice, if it was cut off and is tried again: by then
+    a state may have the other one's picture."""
+    def bare(c):
+        return {p: body for p, body in c.items() if not p.endswith(".png")}
+    title = saves.title(os.path.basename(min(files)))
+    with common.LOCK:
+        notes, me = load(), paired_as()
+        if notes["unread"] or notes["move"]:
+            raise RuntimeError(notes["unread"] or "Saves are being moved. Try again in a moment.")
+        if any(s["usable"] and bare(contents(s["id"])) == bare(files) for s in sets(notes)):
+            return
+        name = "replaced" + time.strftime("-%Y%m%d-%H%M%S")
+        while os.path.lexists(folder(name)):
+            name += "x"
+        for p, body in files.items():
+            with common.as_retroarch():
+                os.makedirs(os.path.dirname(folder(name, p)), exist_ok=True)
+                with common.fresh(folder(name, p), "wb") as f:
+                    f.write(body)
+        notes["sets"][name] = {"server": None, "account": None, "name": title, "at": playing.iso(time.time()), "replaced": True,
+                               "of": me and [me["server"], me["account"]]}
+        store(notes)
 
 
 def question():
@@ -325,5 +368,8 @@ def renamed(server, old, new, name):
         for who in [notes["owner"], (notes["move"] or {}).get("owner")] + list(notes["sets"].values()):
             if who and (who["server"], who["account"]) == (server, old):
                 who.update(account=new, name=name)
+        for s in notes["sets"].values():
+            if s.get("of") == [server, old]:
+                s["of"] = [server, new]
         store(notes)
         achievements.rename_signin(f"{server} {old}", f"{server} {new}")

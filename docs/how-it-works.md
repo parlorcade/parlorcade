@@ -45,7 +45,7 @@ RetroArch has one set of saves. If you pair the TV with another account, on the 
 
 If there are no saves to ask about, it's a fresh start. The record is also cleared when you connect a RetroArch that synced with somewhere else before. While a move is unfinished or the question is open, nothing syncs and Parlorcade starts no games. If the note of whose saves these are (`saves.json`) is damaged, it asks instead of guessing. Pairing again with the same account asks nothing and keeps the record. Play time that hasn't reached RomM yet waits for the account it was played under.
 
-**This TV → Saves set aside** shows each set and what it takes up, and deletes one, several or all of them.
+**This TV → Saves set aside** shows each set and what it takes up, and deletes one, several or all of them. A save you replaced can be put back in use there: it goes to RomM first, then into RetroArch's folder, and the one it replaces is set aside. If that's cut off halfway, the usual sync finishes it. Only the account it was replaced under can use it.
 
 ## Playing
 

@@ -3288,6 +3288,109 @@ class Stash(unittest.TestCase):
             write(os.path.join(ra, "saves/S/Game.srm"), "played on")  # back in step
             self.assertEqual(saves.send_saves(), ["saves/S/Game.srm"])
 
+    GAME = ("saves/S/Game.srm",), ("states/S/Game.state1", "states/S/Game.state1.png")
+
+    def replaced(self):
+        """RomM's saves were chosen: the TV's are set aside. {kind: the set's id}, and what's where."""
+        ra = self.differing()
+        self.with_rights()
+        self.history()
+        conflicts.look()
+        for q in conflicts.questions("Game", "x.so"):
+            self.assertIsNone(conflicts.answer(q["id"], "romm"))
+        self.addCleanup(setattr, aside, "paired_as", aside.paired_as)
+
+        def where():
+            return [[(read(os.path.join(ra, p)), self.store[self.at(p)].decode()) for p in kind] for kind in self.GAME]
+        return ra, {k: s["id"] for s in aside.sets() for k in ("saves", "states") if s[k]}, where
+
+    def test_using_a_replaced_save_after_all(self):
+        ra, ids, where = self.replaced()
+        for o, k, v in ((common, "PREVIEW", False), (aside, "ready", lambda: True)):  # whose saves they are is settled
+            self.addCleanup(setattr, o, k, getattr(o, k))
+            setattr(o, k, v)
+        theirs = [[("there", "there")], [("other state", "other state"), ("other pic", "other pic")]]
+        ours = [[("here", "here")], [("state", "state"), ("pic", "pic")]]
+        self.assertEqual(where(), theirs)
+        for want in (ours, theirs, ours):  # there, back, and there again
+            for s in aside.sets():
+                self.assertTrue(s["usable"])
+                code, out = appapi.app_route("POST", "/app/saves/use", {}, {"id": s["id"]})
+                self.assertEqual((code, len(out.get("sets", []))), (200, 2), out)  # the one it took the place of is there instead
+            self.assertEqual(where(), want)
+            self.assertEqual((saves.send_saves(), conflicts.questions("Game", "x.so")), ([], []))
+        write(os.path.join(ra, "saves/S/Game.srm"), "played on")  # in step
+        self.assertEqual(saves.send_saves(), ["saves/S/Game.srm"])
+
+    def test_the_newest_is_set_aside_for_a_replaced_save(self):
+        for newer in ("tv", "romm", "gone"):
+            ra, ids, where = self.replaced()
+            if newer == "tv":  # not sent yet
+                write(os.path.join(ra, "saves/S/Game.srm"), "newest")
+            elif newer == "romm":  # not fetched yet
+                self.store["saves/S/Game.srm"] = b"newest"
+            else:
+                os.remove(os.path.join(ra, "saves/S/Game.srm"))
+                del self.store["saves/S/Game.srm"]
+            self.assertIsNone(conflicts.use_again(ids["saves"]))
+            self.assertEqual(where()[0], [("here", "here")])
+            kept = [aside.contents(s["id"]) for s in aside.sets() if s["saves"]]
+            self.assertEqual(kept, [] if newer == "gone" else [{"saves/S/Game.srm": b"newest"}])
+            self.assertEqual(saves.send_saves(), [])
+
+    def test_a_replaced_save_isnt_used_when_it_cant_be(self):
+        ra, ids, where = self.replaced()
+        before = where()
+        use = lambda: conflicts.use_again(ids["saves"])
+        self.assertIn("isn't there", conflicts.use_again("../saves"))
+        running, playing.retroarch_started = playing.retroarch_started, lambda: 1.0
+        self.assertIn("Close RetroArch", use())
+        playing.retroarch_started = running
+        me = aside.paired_as()
+        aside.paired_as = lambda: dict(me, account="someone else")  # it would be sent to them
+        self.assertFalse([s for s in aside.sets() if s["usable"]])
+        self.assertIn("isn't there", use())
+        aside.renamed(me["server"], me["account"], "someone else", "Ann")  # it was the same one all along
+        self.assertTrue(all(s["usable"] for s in aside.sets()))
+        write(common.RA_CFG, read(common.RA_CFG).replace('"webdav"', '"icloud"'))
+        self.assertIn("doesn't sync", use())
+        write(common.RA_CFG, read(common.RA_CFG).replace('"icloud"', '"webdav"'))
+        self.assertEqual((where(), len(aside.sets())), (before, 2))
+        write(os.path.join(ra, "saves/S/Game.srm"), "changed here")
+        self.store["saves/S/Game.srm"] = b"and there"
+        self.assertIn("Saves that differ", use())
+        self.assertEqual((where()[0], len(aside.sets())), ([("changed here", "and there")], 2))
+
+    def test_using_a_replaced_save_cut_off_halfway(self):
+        state, pic = self.GAME[1]
+        for step in (("PUT", pic), ("PUT", state), ("place", state), ("place", pic), ("sent", state)):
+            ra, ids, where = self.replaced()
+            real, place = saves.ask_relay, saves.place
+
+            def cut(*at):
+                if at == step:
+                    raise urllib.error.URLError("no network")
+
+            def ask(m, rel, *a, **k):
+                cut(m, rel)
+                out = real(m, rel, *a, **k)
+                cut(m == "PUT" and "sent", rel)  # it arrived, but nobody heard
+                return out
+            saves.ask_relay, saves.place = ask, lambda rel, *a: cut("place", rel) or place(rel, *a)
+            try:
+                with self.assertRaises(urllib.error.URLError):
+                    conflicts.use_again(ids["states"])
+            finally:
+                saves.ask_relay, saves.place = real, place
+            kept = lambda: sorted(aside.contents(s["id"])[state].decode() for s in aside.sets() if s["states"])
+            self.assertEqual(kept(), ["other state", "state"], step)  # both are still there
+            sent = saves.send_saves()
+            saves.fetch_saves("Game")
+            self.assertEqual((sent, where()[1][0]), ([], ("other state",) * 2 if step[0] == "PUT" else ("state",) * 2), step)
+            self.assertFalse([p for p in conflicts.FOUND["files"] if p in self.GAME[1]], step)
+            self.assertIsNone(conflicts.use_again(ids["states"]), step)  # tried again
+            self.assertEqual((where()[1], kept()), ([("state", "state"), ("pic", "pic")], ["other state"]), step)
+
     def test_a_choice_cut_off_halfway_is_finished_the_same_way(self):
         ra = self.differing()
         self.history()
