@@ -12,7 +12,7 @@ on both sides is left alone, for conflicts.py to settle.
 And it loads a game's save before its sync has brought the newer one, as we
 start it with the game. It would then write the old one back when it closes, and
 that would be sent. So the newer ones are fetched before it starts."""
-import base64, hashlib, json, os, time
+import base64, hashlib, json, os, re, time
 import urllib.error, urllib.parse, urllib.request
 
 from . import aside, common, conflicts, playing, relay
@@ -21,6 +21,12 @@ MANIFEST = os.path.join(common.RA, "downloads", "manifest.local")  # RetroArch's
 KINDS = {"saves": "savefile_directory", "states": "savestate_directory"}
 RETRY = 60
 FETCH_MAX = 10  # seconds a game's start may wait for newer saves
+EXTENSION = re.compile(r"\.(state\d*(\.auto)?|[^.]*)$")
+
+
+def title(name):
+    """A save's file name without its extension: mostly the game's."""
+    return EXTENSION.sub("", name)
 
 
 def settings():

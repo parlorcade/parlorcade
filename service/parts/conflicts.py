@@ -8,7 +8,7 @@ RomM keeps a game's older saves. If the TV's is one of those, of the same game a
 emulator, nothing is lost by taking the newest, so that happens by itself. For the others, and for save states,
 of which RomM keeps only one, the app asks. The one not chosen stays on the TV,
 with the saves set aside."""
-import hashlib, os, re, time
+import hashlib, os, re
 
 from . import aside, common, netplay, playing, saves
 
@@ -16,9 +16,6 @@ from . import aside, common, netplay, playing, saves
 FOUND = {"files": {}, "looks": 0, "paired": None}
 LATER = set()  # (pairing, question) the owner wants to decide later, until either save changes or the service restarts
 STAMP = re.compile(r" \[\d{4}-\d\d-\d\d_[\d-]+\](?=\.[^.]*$)")  # RomM adds the time to a save's name
-
-
-EXTENSION = re.compile(r"\.(state\d*(\.auto)?|[^.]*)$")
 
 
 class Undecided(Exception):
@@ -135,7 +132,7 @@ def questions(game=None, core=None):
     for p, f in sorted(FOUND["files"].items()) if FOUND["paired"] == paired else ():
         *folders, name = p.split("/")[1:]
         emulator = folders[0] if folders else ""  # none if RetroArch is set not to sort saves into folders
-        title = EXTENSION.sub("", name)
+        title = saves.title(name)
         if p.endswith(".png") or game is not None and (
                 emulator not in (folder, "") or title != game and game not in folders[1:] or (paired, an_id(p, f)) in LATER):
             continue
@@ -175,7 +172,7 @@ def answer(ask_id, keep):
             ours[p] = o.read()
         if (hashlib.md5(ours[p]).hexdigest(), hashlib.md5(theirs[p]).hexdigest()) != (f["tv"], f["romm"]):
             return CHANGED
-    put_aside(theirs if keep == "tv" else ours)
+    aside.add_replaced(theirs if keep == "tv" else ours)
     # On record first, and at once: if it's cut off here, the usual rules finish it.
     saves.note({p: f["romm" if keep == "tv" else "tv"] for p, f in both.items()}, paired)
     for p, f in both.items():
@@ -189,20 +186,47 @@ def answer(ask_id, keep):
     return None
 
 
-def put_aside(files):
-    """Keep the ones that weren't chosen, {path: contents}, as a set of their own."""
-    title = EXTENSION.sub("", os.path.basename(next(iter(files))))
-    with common.LOCK:
-        notes = aside.load()
-        if notes["unread"] or notes["move"]:
-            raise RuntimeError(notes["unread"] or "Saves are being moved. Try again in a moment.")
-        name = "replaced" + time.strftime("-%Y%m%d-%H%M%S")
-        while os.path.lexists(aside.folder(name)):
-            name += "x"
-        for p, body in files.items():
-            with common.as_retroarch():
-                os.makedirs(os.path.dirname(aside.folder(name, p)), exist_ok=True)
-                with common.fresh(aside.folder(name, p), "wb") as f:
-                    f.write(body)
-        notes["sets"][name] = {"server": None, "account": None, "name": title, "at": playing.iso(time.time()), "replaced": True}
-        aside.store(notes)
+def use_again(set_id):
+    """Swap a replaced save with the one in use now, here and in RomM. Returns
+    why it can't be done, or None."""
+    refused = "Close RetroArch first." if playing.retroarch_started() else aside.held()
+    if refused:
+        return refused
+    if not any(s["id"] == set_id and s["usable"] for s in aside.sets()):
+        return "That save isn't there any more."
+    if not saves.wanted(saves.settings()):
+        return "RetroArch doesn't sync its saves with RomM through Parlorcade."
+    again, paired = aside.contents(set_id), saves.pairing()
+    here, synced = saves.here_and_synced()
+    romm = saves.romms(paired)
+    sort(here, synced, romm, paired)
+    if any(p in FOUND["files"] for p in again):
+        return "The save in use now differs from RomM's. Choose which one to keep under Saves that differ first."
+    # The one in use is RomM's if that's newer: the TV would get it before the next game.
+    newer, now = saves.to_fetch(here, synced, romm, ""), {}
+    for p in again:
+        if p in newer:
+            now[p] = saves.ask_relay("GET", p, paired)
+        elif p in here:
+            with common.as_retroarch(), open(os.path.join(common.RA, p), "rb") as f:
+                now[p] = f.read()
+        if p in now and hashlib.md5(now[p]).hexdigest() != (romm if p in newer else here)[p]:
+            return CHANGED
+    if any(again[p] != body for p, body in now.items()):
+        aside.add_replaced(now)
+    # RomM first: if it's cut off after that, the TV fetches it like any newer save.
+    # A state goes last, so its picture is there already.
+    sums = {p: hashlib.md5(body).hexdigest() for p, body in again.items()}
+    for p in sorted(again, reverse=True):
+        if romm.get(p) != sums[p]:
+            saves.ask_relay("PUT", p, paired, again[p])
+    if playing.retroarch_started():
+        return "RetroArch was opened meanwhile. Close it and try again."
+    saves.note({p: here[p] for p in again if p in here}, paired)
+    for p, body in again.items():
+        if not saves.place(p, body, here.get(p), paired):
+            return CHANGED
+    saves.note(sums, paired)
+    refused = aside.delete([set_id])  # it's in use, here and in RomM
+    common.log(f"saves: using a replaced one again: {', '.join(sorted(again))}")
+    return refused

@@ -160,6 +160,12 @@ def saves_delete(ask):
     return (409, {"error": refused}) if refused else (200, {"sets": aside.sets()})
 
 
+@route("POST", "/app/saves/use")
+def saves_use(ask):
+    refused = conflicts.use_again(str(ask.body.get("id")))
+    return (409, {"error": refused}) if refused else (200, {"sets": aside.sets()})
+
+
 @route("GET", "/app/conflicts")
 def saves_differing(ask):
     conflicts.look()

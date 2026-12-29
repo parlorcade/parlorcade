@@ -139,11 +139,7 @@ If the TV's save is an older one of the same game that RomM still has, Parlorcad
 
 Some emulators add a number to a save's name, such as `Game.0.srm` for some 3DO games. Parlorcade doesn't ask about those when you start the game, so choose under **This TV → Saves that differ**.
 
-The save you didn't choose stays on the TV, under **This TV → Saves set aside**, as **Replaced** with the game's name and the time you chose. Each choice has its own folder. To use that save after all, over SSH and with RetroArch closed:
-
-1. In RetroArch's folder, find `parlorcade-saves/replaced-<date>-<time>`. The one with the latest time is from your last choice.
-2. Copy the file in it to the same place in RetroArch's folder: `replaced-20261227-221530/saves/Snes9x/Game.srm` goes to `saves/Snes9x/Game.srm`. For a save state, copy the `.png` next to it too, if there is one.
-3. Start the game from Parlorcade and close it again. The save is then sent to RomM.
+The save you didn't choose stays on the TV, under **This TV → Saves set aside**, as **Replaced** with the game's name and the time you chose. To use it after all, select it there and choose **Use this one instead**. It's then in use on the TV and in RomM, and the save it takes the place of is set aside, so you can switch back. It needs RomM, and RetroArch has to be closed.
 
 ### Pairing with another account
 

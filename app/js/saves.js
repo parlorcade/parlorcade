@@ -57,8 +57,10 @@ function showSets(sets, pick) {
   }
   var list = el("div", "corelist"), some = function () { return sets.filter(function (s) { return pick[s.id]; }); };
   var go = button("", "danger", function () { var p = some(); confirmDelete(sets, p.length ? p : sets, pick); });
+  var use = button("Use this one instead", "", function () { confirmUse(sets, some()[0], pick); });
   var label = function () {
     var p = some();
+    use.hidden = !(p.length === 1 && p[0].usable);
     go.textContent = p.length ? "Delete " + p.length + " selected, " + mb(setsSize(p)) : "Delete all, " + mb(setsSize(sets));
   };
   sets.forEach(function (s) {
@@ -78,9 +80,29 @@ function showSets(sets, pick) {
   label();
   setupFrame(null, "Saves set aside", [
     el("p", "lead", "From accounts this TV was paired with before, or replaced when you chose another save. They take up " + mb(setsSize(sets)) + " and don’t sync. " +
-      "The last set of an account comes back when it’s paired again and you choose to start fresh."),
+      "The last set of an account comes back when it’s paired again and you choose to start fresh." +
+      (sets.some(function (s) { return s.usable; }) ? " Select a replaced one to use it again." : "")),
     list
-  ], [button("Back", "primary", setupBack), go]);
+  ], [button("Back", "primary", setupBack), use, go]);
+}
+
+function confirmUse(all, s, pick) {
+  state.setupStep = "saves-use";
+  var busy = false, what = s.states ? "save state" : "save", back = function () { state.setupStep = "saves"; showSets(all, pick); };
+  setupFrame(null, "Use this " + what + " instead?", [
+    el("p", "lead", s.name + ": the " + what + " replaced on " + when(s.at) + " is used again, on this TV and in RomM."),
+    el("p", "small", "The one in use now is set aside in its place, so you can switch back.")
+  ], [button("Use it", "primary", function () {
+    if (busy) return;
+    busy = true;
+    $("s-msg").textContent = "One moment…";
+    api("/saves/use", { id: s.id }).then(function (r) {
+      if (state.setupStep !== "saves-use") return;
+      state.setupStep = "saves";
+      showSets(r.sets, {});
+      toast("The other " + what + " is in use now");
+    }).catch(function (e) { busy = false; if (state.setupStep === "saves-use") $("s-msg").textContent = e.message; });
+  }), button("Back", "", back)]);
 }
 
 function confirmDelete(all, sets, pick) {
