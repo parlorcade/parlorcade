@@ -4,7 +4,7 @@
 import hashlib, json, os, re, socket, threading, time
 import urllib.error, urllib.request
 
-from . import achievements, aside, common, emulators, firmware, netplay, playing, removal, saves
+from . import achievements, aside, common, emulators, firmware, netplay, playing, removal
 
 
 def tv_name():

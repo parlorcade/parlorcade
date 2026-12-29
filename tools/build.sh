@@ -24,6 +24,9 @@ echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][
 APP_ID=${APP_ID:-io.github.parlorcade.webos}
 REPO_URL=${REPO_URL:-https://parlorcade.github.io/parlorcade}
 DIST=$HERE/dist
+# Gone since 2026.12.11. Without this, the first would build the real app.
+[ -z "${PREVIEW:-}${ROMM_SERVER:-}" ] ||
+	{ echo "PREVIEW and ROMM_SERVER are no longer supported: this only builds the real app" >&2; exit 1; }
 
 "$HERE/tools/check.sh"
 command -v ares-package >/dev/null 2>&1 ||
@@ -40,7 +43,7 @@ d, v, app_id = sys.argv[1:]
 a = json.load(open(f"{d}/appinfo.json"))
 a.update(version=v, id=app_id)
 json.dump(a, open(f"{d}/appinfo.json", "w"), indent=2)
-conf = {"version": v, "port": 8765, "preview": False, "appId": app_id}
+conf = {"version": v, "port": 8765, "appId": app_id}
 open(f"{d}/version.js", "w").write("window.PARLORCADE_BUILD = " + json.dumps(conf) + ";\n")
 PY
 (cd "$HERE/service" && cp parlorcade.py retroarch-wrapper.sh 60-parlorcade run.sh install.sh uninstall.sh "$STAGE/pkg/service/" &&
@@ -67,6 +70,7 @@ rm -f "$DIST"/*.ipk "$DIST/repo"/*.ipk
 ares-package -n -o "$DIST" "$STAGE/pkg" "$STAGE/lgservice" >/dev/null
 IPK=$DIST/${APP_ID}_${VERSION}_all.ipk
 [ -f "$IPK" ] || { echo "ares-package made no $IPK" >&2; ls "$DIST" >&2; exit 1; }
+python3 "$HERE/tools/check-package.py" "$IPK" "$APP_ID" "$VERSION"
 cp "$IPK" "$DIST/repo/"
 cp "$HERE/app/largeIcon.png" "$DIST/repo/icon.png"
 cp "$HERE/site/homebrew-channel.html" "$DIST/repo/"

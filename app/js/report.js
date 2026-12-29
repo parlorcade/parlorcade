@@ -47,7 +47,10 @@ function showReport(r, back) {
 
 function stepReport() {
   setupFrame(null, "Report this TV", [el("p", "lead", "Checking this TV…")], [button("Back", "primary", setupBack)]);
-  api("/report").then(function (r) { if (state.setupStep === "report") showReport(r, setupBack); })
+  api("/report").then(function (r) {
+    if (state.watchProblem) r.checks.push(["Service starts again if it stops", "no, " + state.watchProblem.slice(0, 100), false]);
+    if (state.setupStep === "report") showReport(r, setupBack);
+  })
     .catch(function (e) { if (state.setupStep === "report") $("s-msg").textContent = e.message; });
 }
 

@@ -58,7 +58,6 @@
 .report .qr { width: 530px; min-height: 530px; }
 #s-body .report .small { color: var(--dim); }
 .report .rows { grid-template-columns: 230px minmax(0, 1fr); gap: 8px 20px; font-size: 22px; }
-.report .rows dd { overflow-wrap: anywhere; }
 .report .rows dt { font-size: 17px; letter-spacing: 0; padding-top: 4px; }
 
 /* ---- Choices ---- */
@@ -100,13 +99,13 @@
   font: 22px var(--mono);
   color: var(--dim);
 }
-.rows { display: grid; grid-template-columns: 260px 1fr; gap: 18px 30px; margin: 10px 0 0; font-size: 30px; }
+.rows { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px 30px; margin: 10px 0 0; font-size: 30px; }
 .rows dt {
   padding-top: 6px;
   font: 22px var(--mono); letter-spacing: 2px; text-transform: uppercase;
   color: var(--faint);
 }
-.rows dd { margin: 0; color: var(--text); }
+.rows dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .rows dd.bad { color: var(--warn); }
 
 /* ---- Look: layouts and colors ---- */
@@ -142,6 +141,6 @@
 /* ---- This TV ---- */
 .tv-page { display: grid; grid-template-columns: 700px 540px; column-gap: 60px; }
 .tv-page .rail-head { margin: 0 0 14px 4px; }
-.tv-page .rows { grid-template-columns: 130px 1fr; gap: 8px 20px; margin: 0 0 0 4px; font-size: 21px; }
+.tv-page .rows { grid-template-columns: 130px minmax(0, 1fr); gap: 8px 20px; margin: 0 0 0 4px; font-size: 21px; }
 .tv-page .rows dt { font-size: 17px; letter-spacing: 1px; padding-top: 4px; }
 #s-body .about { margin-top: 24px; }

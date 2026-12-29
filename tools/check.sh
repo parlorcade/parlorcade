@@ -5,12 +5,13 @@
 # app, a name the app declares twice, styles webOS 8 can't do, and the service's unit tests.
 set -eu
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-python3 -m py_compile "$HERE/service/parlorcade.py" "$HERE"/service/parts/*.py "$HERE/tools/systest.py" "$HERE/tools/make-icons.py" "$HERE/tools/make-brand.py" "$HERE/tools/build-site.py"
+python3 -m py_compile "$HERE/service/parlorcade.py" "$HERE"/service/parts/*.py "$HERE/tools/systest.py" "$HERE/tools/make-icons.py" "$HERE/tools/make-brand.py" "$HERE/tools/build-site.py" "$HERE/tools/check-package.py"
 for f in "$HERE"/service/*.sh "$HERE/service/60-parlorcade" "$HERE"/tools/*.sh; do sh -n "$f"; done
 if command -v node >/dev/null 2>&1; then
 	node "$HERE/tools/check-app.js"
 	node "$HERE/tools/check-qr.js"
 	node "$HERE/tests/lgservice.js"
+	node "$HERE/tests/watch-service.js"
 else
 	echo "node is not installed: the app's code is not checked" >&2
 fi

@@ -94,7 +94,7 @@ def app_files():
         if n not in ("version.js", "key.js") and not os.path.lexists(link):
             os.symlink(os.path.join(src, n), link)
     with open(os.path.join(APP, "version.js"), "w") as f:
-        f.write('window.PARLORCADE_BUILD = { version: "%s", port: 8766, preview: false, appId: "demo" };\n' % common.VERSION)
+        f.write('window.PARLORCADE_BUILD = { version: "%s", port: 8766, appId: "demo" };\n' % common.VERSION)
 
     class Page(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a):

@@ -30,7 +30,7 @@ Every change to `main` goes through a pull request, the maintainer's too. It's m
 | `service/` | The service: `parlorcade.py` starts it, and `parts/` holds the code by subject (below). Also its installer, uninstaller, boot hook, `run.sh` (what the starter runs) and RetroArch launch wrapper. |
 | `lgservice/` | The starter: a small service on webOS's own bus that installs, starts and looks after the one in `service/`. JavaScript that webOS 8's Node.js can run. |
 | `tools/` | `build.sh` (the package), `check.sh` (every check CI runs), `make-icons.py` (the app's icons), `make-brand.py` (`docs/brand/`: avatar and social preview), `test-systems.sh` (runs `systest.py` on a TV, which tries every system), `build-site.py` (the website), `check-release.sh` (is this tag fit to release?), `demo/` (the demo server the screenshots come from). |
-| `tests/` | The service's unit tests, the starter's (`lgservice.js`), and two tests on a stand-in TV in a container (`removal-tv.sh`, `systest-tv.sh`). |
+| `tests/` | The service's unit tests, the starter's (`lgservice.js`) and the app's side of it (`watch-service.js`), and two tests on a stand-in TV in a container (`removal-tv.sh`, `systest-tv.sh`). |
 | `docs/` | Troubleshooting, tested TVs, how it works, privacy. These are also pages of the website. |
 | `site/` | The website's front page and style. `tools/build-site.py OUT_FOLDER` puts the site together. |
 
@@ -128,7 +128,7 @@ The app can run in a desktop browser at 1920×1080 against a service, either one
 ssh -N -L 18765:127.0.0.1:8765 root@<tv>
 ```
 
-Then, in a copy of `app/`, add a `version.js` that says `window.PARLORCADE_BUILD = {"version": "dev", "port": 18765, "preview": false, "appId": "io.github.parlorcade.webos"};`, copy the TV's `key.js` from the installed app's folder next to it, and serve the folder on `127.0.0.1` (for example `python3 -m http.server -b 127.0.0.1 8790`).
+Then, in a copy of `app/`, add a `version.js` that says `window.PARLORCADE_BUILD = {"version": "dev", "port": 18765, "appId": "io.github.parlorcade.webos"};`, copy the TV's `key.js` from the installed app's folder next to it, and serve the folder on `127.0.0.1` (for example `python3 -m http.server -b 127.0.0.1 8790`).
 
 **On your computer**, with a preview service that only answers the app (no claiming, no downloads, no RetroArch changes):
 
