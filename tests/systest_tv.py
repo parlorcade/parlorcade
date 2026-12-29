@@ -29,8 +29,8 @@ def ok(cond, what):
 
 
 os.makedirs(BASE)
-for f in ("parlorcade.py", "systest.py"):
-    shutil.copy("/src/service/" + f, BASE)
+for f in ("service/parlorcade.py", "tools/systest.py"):
+    shutil.copy("/src/" + f, BASE)
 shutil.copytree("/src/service/parts", BASE + "/parts")
 os.makedirs(RA + "/cores")
 shutil.copy("/src/service/retroarch-wrapper.sh", APP + "/retroarch")

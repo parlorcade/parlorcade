@@ -77,7 +77,7 @@ if [ -n "$ROM" ]; then
 			set --
 			# Only the service's netplay settings file, never another path.
 			[ "$CFG" = "$D/.config/retroarch/parlorcade-netplay.cfg" ] && [ -f "$CFG" ] && set -- "--appendconfig=$CFG"
-			# A system test (systest.py): only while its settings file is there, for
+			# A system test (tools/systest.py): only while its settings file is there, for
 			# a number of frames, with a picture at the end.
 			T=$(get test)
 			case "$T" in "" | *[!0-9]*) T= ;; esac

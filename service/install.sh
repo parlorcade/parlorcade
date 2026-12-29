@@ -11,12 +11,6 @@ SRC=$(cd "$(dirname "$0")" && pwd)
 # Root-only, outside /media/developer (writable by every user on the TV).
 BASE=/var/lib/parlorcade
 INIT=/var/lib/webosbrew/init.d/60-parlorcade
-# A preview build (app id ending in .preview) gets its own folder and port and
-# no boot script, so it can run next to the real service without touching it.
-case "$SRC" in
-*.preview/service) PREVIEW=1; PORT=8766; BASE=/var/lib/parlorcade-preview ;;
-*) PREVIEW=0; PORT=8765 ;;
-esac
 
 [ "$(id -u)" = 0 ] || { echo "error: needs root (Homebrew Channel)"; exit 1; }
 # RetroArch for webOS and its emulators are 32-bit ARM programs (webosbrew
@@ -91,17 +85,12 @@ put "$SRC/parlorcade.py" "$BASE/parlorcade.py" 755
 put "$SRC/retroarch-wrapper.sh" "$BASE/retroarch-wrapper.sh" 644
 put "$SRC/VERSION" "$BASE/VERSION" 644
 put "$SRC/APP_ID" "$BASE/APP_ID" 644
-# A build's preset RomM server (build.sh ROMM_SERVER=...), offered in setup.
-if [ -f "$SRC/defaults.json" ]; then put "$SRC/defaults.json" "$BASE/defaults.json" 644
-else rm -f "$BASE/defaults.json"; fi
-if [ "$PREVIEW" = 0 ]; then
-	# A link into the app's folder, not a copy: uninstalling the app must be
-	# enough to stop anything starting with the TV (webosbrew's publishing rules).
-	chmod 755 "$SRC/60-parlorcade"
-	if [ "$(readlink "$INIT" 2>/dev/null)" != "$SRC/60-parlorcade" ]; then
-		ln -s "$SRC/60-parlorcade" "$INIT.new$$"
-		mv -f "$INIT.new$$" "$INIT"
-	fi
+# A link into the app's folder, not a copy: uninstalling the app must be
+# enough to stop anything starting with the TV (webosbrew's publishing rules).
+chmod 755 "$SRC/60-parlorcade"
+if [ "$(readlink "$INIT" 2>/dev/null)" != "$SRC/60-parlorcade" ]; then
+	ln -s "$SRC/60-parlorcade" "$INIT.new$$"
+	mv -f "$INIT.new$$" "$INIT"
 fi
 [ -f "$BASE/config.json" ] || printf '{}\n' > "$BASE/config.json"
 rm -f "$BASE/disabled"
@@ -127,15 +116,15 @@ if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
 	exit 1
 fi
 # Running isn't enough: the app must get an answer, from this version.
-python3 - "$BASE" "$PORT" <<'PY' || { echo "error: the service doesn't answer: $(tail -n 1 "$BASE/service.log" 2>/dev/null)"; exit 1; }
+python3 - "$BASE" <<'PY' || { echo "error: the service doesn't answer: $(tail -n 1 "$BASE/service.log" 2>/dev/null)"; exit 1; }
 import json, sys, time, urllib.request
-base, port = sys.argv[1:]
+base = sys.argv[1]
 want = open(base + "/VERSION").read().strip()
 ask = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 for _ in range(40):
     try:
         key = open(base + "/app.key").read().strip()
-        r = ask.open(urllib.request.Request("http://127.0.0.1:" + port + "/app/status", headers={"X-Parlorcade-Key": key}), timeout=15)
+        r = ask.open(urllib.request.Request("http://127.0.0.1:8765/app/status", headers={"X-Parlorcade-Key": key}), timeout=15)
         if json.load(r).get("version") == want:
             sys.exit(0)
     except (OSError, ValueError):

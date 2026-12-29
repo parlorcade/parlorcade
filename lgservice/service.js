@@ -18,7 +18,7 @@ var cp = require("child_process"), fs = require("fs"), path = require("path");
 var ID = require("./package.json").name;            // <app id>.service
 var APP = ID.replace(/\.service$/, "");
 var FILES = path.join(process.env.PARLORCADE_APPS || "/media/developer/apps/usr/palm/applications", APP, "service");
-var BASE = process.env.PARLORCADE_BASE || (/\.preview\.service$/.test(ID) ? "/var/lib/parlorcade-preview" : "/var/lib/parlorcade");
+var BASE = process.env.PARLORCADE_BASE || "/var/lib/parlorcade";
 var SECOND = Number(process.env.PARLORCADE_SECOND) || 1000;  // shorter in the tests
 // Not this service's own surroundings: webOS preloads a library of its own into it.
 var ENV = { PATH: "/usr/sbin:/usr/bin:/sbin:/bin", HOME: "/home/root", LANG: "C.UTF-8" };

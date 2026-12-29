@@ -131,7 +131,7 @@ class Parts(unittest.TestCase):
     def test_every_call_between_parts_exists(self):
         import ast, importlib
         for file in [os.path.join(self.folder, n + ".py") for n in self.names] + [
-                os.path.join(SERVICE, "parlorcade.py"), os.path.join(SERVICE, "systest.py")]:
+                os.path.join(SERVICE, "parlorcade.py"), os.path.join(HERE, "..", "tools", "systest.py")]:
             tree = ast.parse(read(file))
             imported = {a.name for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
             for n in ast.walk(tree):
@@ -331,8 +331,8 @@ class Files(unittest.TestCase):
                 common.save_to(r, p, 10, size)
             self.assertFalse(os.path.exists(p))
 
-    def test_a_preview_is_a_device_of_its_own(self):
-        old = common.PREVIEW, server.open if hasattr(server, "open") else open
+    def test_a_tv_goes_by_its_network_address(self):
+        old = server.open if hasattr(server, "open") else open
         try:
             for opened, name in ((lambda p: __import__("io").StringIO("aa:bb\n"), "aabb"), (None, socket.gethostname())):
                 def fake(p):
@@ -340,10 +340,9 @@ class Files(unittest.TestCase):
                         raise OSError(2, p)
                     return opened(p)
                 server.open = fake
-                for common.PREVIEW, end in ((True, "-preview"), (False, "")):
-                    self.assertEqual(server.device_identifier(), "webos-" + name + end)
+                self.assertEqual(server.device_identifier(), "webos-" + name)
         finally:
-            common.PREVIEW, server.open = old
+            server.open = old
 
     def test_why_retroarch_didnt_open(self):
         self.assertEqual(playing.didnt_open(), "RetroArch didn't open.")
@@ -3470,7 +3469,7 @@ class Stash(unittest.TestCase):
 class SystemTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location("systest", os.path.join(HERE, "..", "service", "systest.py"))
+        spec = importlib.util.spec_from_file_location("systest", os.path.join(HERE, "..", "tools", "systest.py"))
         cls.st = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.st)
 

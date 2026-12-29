@@ -9,9 +9,11 @@ set -eu
 [ $# -ge 1 ] || { sed -n '4,7s/^# \{0,1\}//p' "$0"; exit 1; }
 HOST=$1; shift
 for a in "$@"; do case $a in *[!A-Za-z0-9-]*) echo "not an option or system: $a" >&2; exit 1 ;; esac; done
-APP=/media/developer/apps/usr/palm/applications/io.github.parlorcade.webos/service
+# The test isn't in the package. It uses the service's code on the TV, so that must be of this version.
+T=/var/lib/parlorcade/systest.py
 code=0
-ssh "$HOST" "python3 -B $APP/systest.py $*" || code=$?
+ssh "$HOST" "cat > $T" < "$(dirname "$0")/systest.py"
+ssh "$HOST" "python3 -B $T $*; c=\$?; rm -f $T; exit \$c" || code=$?
 case " $* " in *" --list "*) exit $code ;; esac
 [ $code = 0 ] || [ $code = 2 ] || exit $code
 OUT=$(cd "$(dirname "$0")/.." && pwd)/test-results/$HOST
