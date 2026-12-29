@@ -32,14 +32,13 @@ esac
 python3 -c 'import sys, ctypes, ssl, urllib.request, zlib; sys.exit(sys.version_info < (3, 8))' 2>/dev/null ||
 	{ echo "error: this TV's webOS is too old. Parlorcade needs webOS 8 (also called webOS 23) or newer"; exit 1; }
 
-# The app unpacks owned by the build machine's user with world-writable
-# folders; this copies the service out of it as root, so first make it root's.
-# The same goes for the folder of lgservice/, which runs as root.
+# ares-package makes every folder writable by all, and what's in them belongs to
+# the build machine's user. Some of it runs as root (lgservice/ too), so make it root's.
 APPDIR=$(dirname "$SRC")
 for d in "$APPDIR" "$APPDIR/../../services/$(basename "$APPDIR").service"; do
 	[ -d "$d" ] || continue
-	chown -R 0:0 "$d" 2>/dev/null || true
-	chmod -R go-w "$d" 2>/dev/null || true
+	{ chown -R 0:0 "$d" && chmod -R go-w "$d"; } ||
+		{ echo "error: can't make $d root's own"; exit 1; }
 done
 
 mkdir -p "$BASE" /var/lib/webosbrew/init.d

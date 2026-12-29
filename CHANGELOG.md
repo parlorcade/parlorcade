@@ -4,6 +4,9 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **The background service is looked after again** if webOS ends the part that restarts it.
+- **Other apps on the TV can't install Parlorcade's service** or switch it back on.
+
 ## 2026.12.10
 
 - **Parlorcade's background service is now started through webOS's own service system.** If it stops unexpectedly, it's started again by itself instead of at the next restart of the TV.

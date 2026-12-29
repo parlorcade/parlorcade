@@ -3,19 +3,21 @@
 // Parlorcade's service on webOS's own service bus. It installs, starts and looks
 // after the Python service, which does the work (service/ in the repository).
 //
-//   install   copy the Python service into place and start it (the TV app calls this)
+//   install   copy the Python service into place and start it (only for the TV app)
 //   start     start it, unless it was switched off (the boot script calls this)
 //   about     what this TV is, for a report when the install fails
 //
 // Any app on the TV can call these, so none takes a parameter or runs anything
-// but the files that came with Parlorcade. install and start need root, which
-// the Homebrew Channel gives this service (its elevate-service).
+// but the files that came with Parlorcade. install also switches Parlorcade back
+// on, so it only answers Parlorcade's own app. install and start need root,
+// which the Homebrew Channel gives this service (its elevate-service).
 "use strict";
 
 var cp = require("child_process"), fs = require("fs"), path = require("path");
 
 var ID = require("./package.json").name;            // <app id>.service
-var FILES = path.join(process.env.PARLORCADE_APPS || "/media/developer/apps/usr/palm/applications", ID.replace(/\.service$/, ""), "service");
+var APP = ID.replace(/\.service$/, "");
+var FILES = path.join(process.env.PARLORCADE_APPS || "/media/developer/apps/usr/palm/applications", APP, "service");
 var BASE = process.env.PARLORCADE_BASE || (/\.preview\.service$/.test(ID) ? "/var/lib/parlorcade-preview" : "/var/lib/parlorcade");
 var SECOND = Number(process.env.PARLORCADE_SECOND) || 1000;  // shorter in the tests
 // Not this service's own surroundings: webOS preloads a library of its own into it.
@@ -69,8 +71,10 @@ function look() {
   if (waiting) return;
   // The app was uninstalled. Some webOS versions leave this running then.
   if (!isRunning() && !fs.existsSync(path.join(FILES, "run.sh"))) process.exit(0);
-  if (!watching) return;
   if (isOff()) { watching = false; return; }
+  // This service was ended and started again, and the Python one ran on.
+  if (!watching && isRoot() && isRunning()) watch();
+  if (!watching) return;
   if (!isRunning() && Date.now() >= next) startPython();
 }
 
@@ -126,6 +130,10 @@ function serve(Service) {
     });
   }
   asRoot("install", function (message) {
+    // webOS says who calls, not the caller.
+    if (message.sender !== APP) {
+      return message.respond({ returnValue: false, errorText: "only Parlorcade's own app can call this, not " + (message.sender || "an unnamed caller") });
+    }
     install(function (ok, line) {
       message.respond(ok ? { returnValue: true, message: line } : { returnValue: false, errorText: line });
     });
