@@ -42,9 +42,11 @@ function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 function runInstaller() {
   return luna(OURS + "install").catch(function (e) {
     if (!e.data || !e.data.needsRoot) throw e;
-    // The one without root needs a moment to end.
-    return giveRoot().then(function () { return wait(1000); }).then(function () { return luna(OURS + "install"); });
+    return installAsRoot();
   });
+}
+function installAsRoot() {  // the one without root needs a moment to end
+  return giveRoot().then(function () { return wait(1000); }).then(function () { return luna(OURS + "install"); });
 }
 
 // The Python service runs on if webOS ends the one that looks after it. Calling
@@ -52,7 +54,10 @@ function runInstaller() {
 function watchService() {
   if (state.watched) return;
   state.watched = true;
-  luna(OURS + "start").catch(function () {});  // the boot script and the next install do the same
+  luna(OURS + "start").catch(function (e) {
+    // This version was installed over itself: that takes root away, and the service is no older than the app.
+    if (e.data && e.data.needsRoot) return installAsRoot();
+  }).catch(function () {});  // the boot script and the next install do the same
 }
 
 function installService(update) {
