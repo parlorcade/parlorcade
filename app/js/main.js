@@ -9,6 +9,7 @@ function start() {
     // A packaged app carries its service: install or update it to match.
     if (CONF.version !== "dev" && s.version !== CONF.version && !state.installTried) return installService(true);
     chips(s);
+    if (CONF.version !== "dev") watchService();
     if (s.name) $("device").textContent = s.name.toUpperCase();
     if (!s.setup_done) return showSetup();
     if (!s.server) return showSetup("server");

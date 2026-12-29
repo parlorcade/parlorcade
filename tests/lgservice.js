@@ -32,16 +32,48 @@ Service.prototype = {
 var load = Module._load;
 Module._load = function (name) { return name === "webos-service" ? Service : load.apply(this, arguments); };
 console.log = function () {};
-function call(name) {
-  return new Promise(function (ok) { methods[name]({ payload: { command: "touch " + T + "/pwned" }, respond: ok }); });
+function call(name, sender) {
+  return new Promise(function (ok) {
+    methods[name]({ payload: { command: "touch " + T + "/pwned" }, sender: sender === undefined ? "io.github.parlorcade.webos" : sender, respond: ok });
+  });
 }
 function kill() { process.kill(Number(runs().pop())); }
 
 write("run.sh", "echo $$ >> " + T + "/runs\nenv > " + T + "/env\nexec sleep 60\n");
 process.env.LD_PRELOAD_TEST = "x";
-require("../lgservice/service.js");
 
-(async function () {
+// It was ended while the Python service ran on, which it didn't start itself.
+async function again() {
+  var cp = require("child_process"), old = cp.spawn("sleep", ["60"]), gone = false, read = fs.readFileSync;
+  old.on("exit", function () { gone = true; });
+  fs.readFileSync = function (name) {  // /proc, also where there is none
+    if (name !== "/proc/" + old.pid + "/cmdline") return read.apply(fs, arguments);
+    if (gone) throw new Error("no such process");
+    return "python3 parlorcade.py serve";
+  };
+  fs.writeFileSync(BASE + "/service.lock", String(old.pid));
+  fs.writeFileSync(BASE + "/parlorcade.py", "");
+  fs.writeFileSync(BASE + "/disabled", "");
+  require("../lgservice/service.js");
+  await call("about");
+  await wait(300);
+  fs.unlinkSync(BASE + "/disabled");
+  await wait(300);
+  assert.deepStrictEqual(runs(), [], "one is running already");
+  old.kill();
+  await until("the service again", function () { return runs().length === 1; });
+  // Switched off, a new one leaves it off.
+  fs.writeFileSync(BASE + "/disabled", "");
+  kill();
+  await wait(1300);
+  assert.strictEqual(runs().length, 1);
+  fs.rmSync(T, { recursive: true });
+}
+
+if (process.argv[2] === "again") {
+  again().then(function () { process.exit(0); }, function (e) { console.error(e); process.exit(1); });
+} else (async function () {
+  require("../lgservice/service.js");
   assert.deepStrictEqual(Object.keys(methods).sort(), ["about", "install", "start"]);
 
   // Without root it says so, and ends to be started again.
@@ -66,6 +98,13 @@ require("../lgservice/service.js");
   assert.strictEqual((await call("install")).errorText, "the installer said nothing");
   await wait(150);
   assert.deepStrictEqual(runs(), [], "a failed install starts nothing");
+
+  // Only Parlorcade's own app can have it installed, or switched back on.
+  write("install.sh", "touch " + T + "/installed\necho ok 1\n");
+  for (var other of ["org.example.app", "io.github.parlorcade.webos.preview", ""]) {
+    assert.ok(/only Parlorcade's own app/.test((await call("install", other)).errorText), other);
+  }
+  assert.ok(!fs.existsSync(T + "/installed"));
 
   // Two calls at once: one installer, one service, started when it says so.
   write("install.sh", "echo i >> " + T + "/installs\necho start\nsleep 0.3\ntouch " + BASE + "/parlorcade.py\necho ok 1\n");
@@ -103,6 +142,7 @@ require("../lgservice/service.js");
   process.exit = realExit;
   assert.ok(!fs.existsSync(T + "/pwned"), "what a caller sends is never run");
   fs.rmSync(T, { recursive: true });
+  require("child_process").execFileSync(process.execPath, [__filename, "again"], { stdio: "inherit" });
   process.stdout.write("lgservice: ok\n");
   process.exit(0);
 })().catch(function (e) { console.error(e); process.exit(1); });

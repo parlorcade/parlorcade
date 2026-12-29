@@ -47,6 +47,14 @@ function runInstaller() {
   });
 }
 
+// The Python service runs on if webOS ends the one that looks after it. Calling
+// that brings it back.
+function watchService() {
+  if (state.watched) return;
+  state.watched = true;
+  luna(OURS + "start").catch(function () {});  // the boot script and the next install do the same
+}
+
 function installService(update) {
   state.installTried = true;
   setupScreen();
