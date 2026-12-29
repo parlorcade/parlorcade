@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **Removing Parlorcade goes on if the app is closed meanwhile,** or if webOS closes it to free memory. Opened again during the removal, it asked to pair the TV and then set itself up again.
+
 ## 2026.12.11
 
 - **The background service is looked after again** if webOS ends the part that restarts it, and after installing the same version again. If that doesn't work, **This TV** says why, and it's tried again the next time Parlorcade comes to the screen.

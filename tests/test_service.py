@@ -1205,6 +1205,13 @@ class Tokens(unittest.TestCase):
         server.pair_wait(r, self.one)
         self.assertEqual(common.load_state()["access_token"], "NEW")
 
+    def test_the_app_hears_of_a_removal_under_way(self):
+        ask = lambda: appapi.app_route("GET", "/app/status", {}, {})[1]["removing"]
+        self.assertIs(ask(), False)
+        self.addCleanup(removal.REMOVE_JOB.update, dict(removal.REMOVE_JOB))
+        removal.REMOVE_JOB["running"] = True
+        self.assertIs(ask(), True)
+
     def test_removal_tells_every_server(self):
         self.pair(self.one)
         d = os.path.join(common.BASE, "servers", "two")

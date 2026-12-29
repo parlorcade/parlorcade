@@ -6,6 +6,8 @@
 function start() {
   api("/status").then(function (s) {
     state.status = s;
+    // The app was closed during a removal: go on showing that. Anything else would end in installing it again.
+    if (s.removing) { setupScreen(); return removing(); }
     // A packaged app carries its service: install or update it to match.
     if (CONF.version !== "dev" && s.version !== CONF.version && !state.installTried) return installService(true);
     chips(s);
