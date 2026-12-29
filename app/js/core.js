@@ -6,7 +6,7 @@
 
 // version.js (written by tools/build.sh) says which build this is; a copy run
 // straight from app/ has none.
-var CONF = window.PARLORCADE_BUILD || { version: "dev", port: 8765, preview: false, appId: "io.github.parlorcade.webos" };
+var CONF = window.PARLORCADE_BUILD || { version: "dev", port: 8765, appId: "io.github.parlorcade.webos" };
 var API = "http://127.0.0.1:" + CONF.port + "/app";
 var PAGE = 60;
 var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461 };

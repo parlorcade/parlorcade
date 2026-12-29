@@ -46,6 +46,7 @@ function showMainRetry() { $("main").hidden = true; showMain(); }
 // Coming back from RetroArch: refresh what's installed.
 document.addEventListener("visibilitychange", function () {
   if (document.hidden) return;
+  if (CONF.version !== "dev") watchService();
   if (state.view && state.view.kind === "installed" && $("detail").hidden) {
     state.focusRecent = true;  // back from a game: start on it
     openView({ kind: "installed" });

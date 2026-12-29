@@ -491,6 +491,7 @@ function stepStatus(info) {
   row("Games", st.uuid ? (drive ? "USB drive" + (drive.label ? " “" + drive.label + "”" : "") + ", " + gb(drive.free) + " free"
                                 : "USB drive not plugged in") : "TV storage, " + gb(st.internal.free) + " free", st.uuid && !drive);
   row("RetroArch", !ra.installed ? "not installed" : ra.wrapper ? "set up for Parlorcade" : "not set up for Parlorcade yet", !ra.wrapper);
+  if (state.watchProblem) row("If it stops", "it won't start again by itself: " + state.watchProblem, true);
   row("Version", CONF.version + (info.version === CONF.version ? "" : ", service " + info.version) + (info.preview ? " (preview)" : ""));
   right.appendChild(rows);
   setupFrame(null, "This TV", [page, el("p", "small about",

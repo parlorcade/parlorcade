@@ -49,15 +49,23 @@ function installAsRoot() {  // the one without root needs a moment to end
   return giveRoot().then(function () { return wait(1000); }).then(function () { return luna(OURS + "install"); });
 }
 
+function inTime(work) {
+  return Promise.race([work, wait(120000).then(function () { throw new Error("The TV didn't answer in two minutes."); })]);
+}
+
 // The Python service runs on if webOS ends the one that looks after it. Calling
-// that brings it back.
+// that brings it back, so this is done whenever the app comes to the screen.
 function watchService() {
-  if (state.watched) return;
-  state.watched = true;
-  luna(OURS + "start").catch(function (e) {
+  // Not next to an install or a removal: this could undo it.
+  if (state.watchCall || !state.status || state.status.version !== CONF.version || state.setupStep === "removing") return;
+  state.watchCall = true;
+  return inTime(luna(OURS + "start").catch(function (e) {
     // This version was installed over itself: that takes root away, and the service is no older than the app.
     if (e.data && e.data.needsRoot) return installAsRoot();
-  }).catch(function () {});  // the boot script and the next install do the same
+    throw e;
+  })).then(function () { state.watchProblem = ""; }, function (e) {
+    state.watchProblem = e.message;  // for This TV and Report this TV: games still work
+  }).then(function () { state.watchCall = false; });
 }
 
 function installService(update) {
@@ -65,7 +73,7 @@ function installService(update) {
   setupScreen();
   setupFrame(null, update ? "Updating Parlorcade on this TV" : "Installing Parlorcade on this TV",
     [el("p", "lead", "Setting up the background service through Homebrew Channel. This takes a few seconds.")], []);
-  Promise.race([runInstaller(), wait(120000).then(function () { throw new Error("The TV didn't answer in two minutes."); })]).then(function () {
+  inTime(runInstaller()).then(function () {
     setTimeout(start, 1500);
   }).catch(function (e) {
     // Another install may have finished meanwhile: use the service if it's up.

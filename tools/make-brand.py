@@ -81,10 +81,6 @@ def text(c, s, left, top, cell, col, shadow=None):
     return len(s) * 6 * cell - cell
 
 
-def text_width(s, cell):
-    return len(s) * 6 * cell - cell
-
-
 def main():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "brand")
     os.makedirs(out, exist_ok=True)
