@@ -33,6 +33,8 @@ var OURS = "luna://" + CONF.appId + ".service/";
 function giveRoot() {
   return luna("luna://org.webosbrew.hbchannel.service/exec", {
     command: "/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service " + CONF.appId + ".service"
+  }).catch(function (e) {  // its last line says why, after the whole command
+    throw new Error("needs root (Homebrew Channel): " + e.message.trim().split("\n").pop());
   });
 }
 function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
