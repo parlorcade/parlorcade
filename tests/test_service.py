@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Unit tests for the service's guards and file handling. Standard library
 only, like the service; no TV needed:  python3 -m unittest discover -s tests"""
-import builtins, contextlib, copy, hashlib, importlib.util, json, os, re, shutil, socket, stat, struct, subprocess, sys, tempfile, threading, time, types, unittest, zlib
+import builtins, contextlib, copy, hashlib, importlib.util, io, json, os, re, shutil, socket, stat, struct, subprocess, sys, tempfile, threading, time, types, unittest, zlib
 import urllib.request, urllib.error, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -785,6 +785,7 @@ class Games(Storage):
         p = os.path.join(self.root, "nes", "G.nes")
         st, g = os.stat(p), installs.load_tracked()["games"]["nes/G.nes"]
         checked = installs.check_files(g)
+        time.sleep(0.05)  # Linux's file times move in steps of a few milliseconds
         write(p, "m" * 100)
         os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
         self.assertEqual((common.is_ours(p, g["files"]["nes/G.nes"], quick=True), common.is_ours(p, g["files"]["nes/G.nes"])), (True, False))
