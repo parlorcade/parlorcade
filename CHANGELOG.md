@@ -6,6 +6,7 @@ Versions are year.month.release.
 
 - **The background service is looked after again** if webOS ends the part that restarts it.
 - **Other apps on the TV can't install Parlorcade's service** or switch it back on.
+- **webOS 7 and older: Parlorcade says at once that the TV is too old,** instead of when setup fails.
 
 ## 2026.12.10
 
