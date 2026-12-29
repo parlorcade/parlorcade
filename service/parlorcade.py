@@ -10,9 +10,14 @@ Stdlib only (the TV has python3 but no pip). Usage on the TV:
   parlorcade.py serve           background service: claim every 15 s, keep launches working,
                              Cloud Sync relay and the TV app's API on 127.0.0.1:8765
 """
-import sys
+import os, sys
 
-from parts import main, netplay, removal, screensaver
+if sys.argv[1:] == ["serve"]:
+    # lgservice/ starts this, and its connection to webOS's bus comes along. Kept
+    # open, webOS would think that service still runs once it's gone.
+    os.closerange(3, 1024)
+
+from parts import main, netplay, removal, screensaver  # noqa: E402
 
 # The code is in parts/, by subject. The TV runs this file, and it's also how
 # the service starts its two helpers (corename and the screensaver ones).

@@ -27,9 +27,10 @@ Every change to `main` goes through a pull request, the maintainer's too. It's m
 | Folder | What |
 | --- | --- |
 | `app/` | The TV app: `index.html`, fonts and icons, the code in `js/` and the styles in `css/`, both by subject (below). `old.js` loads `old.css` on older TVs only (webOS 22 and older); `tools/check-old-css.py` fails when a file in `css/` uses something `old.css` should cover. |
-| `service/` | The service: `parlorcade.py` starts it, and `parts/` holds the code by subject (below). Also its installer, uninstaller, boot hook and RetroArch launch wrapper, and `systest.py`, which tries every system on a TV. |
+| `service/` | The service: `parlorcade.py` starts it, and `parts/` holds the code by subject (below). Also its installer, uninstaller, boot hook, `run.sh` (what the starter runs) and RetroArch launch wrapper, and `systest.py`, which tries every system on a TV. |
+| `lgservice/` | The starter: a small service on webOS's own bus that installs, starts and looks after the one in `service/`. JavaScript that webOS 8's Node.js can run. |
 | `tools/` | `build.sh` (the package), `check.sh` (every check CI runs), `make-icons.py` (the app's icons), `make-brand.py` (`docs/brand/`: avatar and social preview), `test-systems.sh` (tries every system on a TV), `build-site.py` (the website), `check-release.sh` (is this tag fit to release?), `demo/` (the demo server the screenshots come from). |
-| `tests/` | The service's unit tests, and two tests on a stand-in TV in a container (`removal-tv.sh`, `systest-tv.sh`). |
+| `tests/` | The service's unit tests, the starter's (`lgservice.js`), and two tests on a stand-in TV in a container (`removal-tv.sh`, `systest-tv.sh`). |
 | `docs/` | Troubleshooting, tested TVs, how it works, privacy. These are also pages of the website. |
 | `site/` | The website's front page and style. `tools/build-site.py OUT_FOLDER` puts the site together. |
 

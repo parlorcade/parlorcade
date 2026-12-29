@@ -1,23 +1,20 @@
 #!/bin/sh
 # Copyright (C) 2026 Parlorcade contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Parlorcade background service (claims RomM install requests, serves the app).
+# Start Parlorcade with the TV: ask its service on webOS's bus to start.
 # /var/lib/webosbrew/init.d/60-parlorcade is a link to this file in the app's
 # folder, so nothing starts any more once the app is gone. The Homebrew Channel
-# runs it as root at boot, and install.sh after an update.
-set -eu
-BASE=/var/lib/parlorcade
-exec > /var/lib/webosbrew/parlorcade-boot.log 2>&1  # only the last start, to stay small
-echo "$(date): starting Parlorcade's service"
-[ -f "$BASE/parlorcade.py" ] || { echo "$BASE/parlorcade.py is missing: open Parlorcade to install it"; exit 1; }
-[ -f "$BASE/disabled" ] && { echo "$BASE/disabled is there: not starting"; exit 0; }
-command -v python3 >/dev/null 2>&1 || { echo "this TV has no python3"; exit 1; }
-# An update was cut off between taking the old code away and putting the new in.
-if [ ! -d "$BASE/parts" ] && [ -d "$BASE/parts.old" ]; then
-	mv "$BASE/parts.old" "$BASE/parts"
-	echo "put back the code from before an unfinished update"
-fi
-# parlorcade.py serve holds a lock and exits on its own when already running.
-cd "$BASE"
-nohup nice -n 10 python3 -u "$BASE/parlorcade.py" serve >> "$BASE/service.log" 2>&1 </dev/null &
-echo "started; its own log is $BASE/service.log"
+# runs it as root at boot. It returns at once; the rest happens in the background.
+exec > /var/lib/webosbrew/parlorcade-boot.log 2>&1 </dev/null  # only the last start, to stay small
+SERVICE=$(basename "$(dirname "$(dirname "$(readlink -f "$0")")")").service
+ELEVATE=/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service
+echo "$(date): starting $SERVICE"
+{
+	"$ELEVATE" "$SERVICE" >/dev/null  # updating the app takes root away from it
+	n=0
+	until luna-send -n 1 -w 5000 "luna://$SERVICE/start" '{}' | grep '"returnValue": *true'; do
+		n=$((n + 1))
+		[ "$n" -ge 10 ] && { echo "it doesn't answer: open Parlorcade to start it"; exit 1; }
+		sleep 3
+	done
+} &

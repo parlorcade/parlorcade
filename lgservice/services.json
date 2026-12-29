@@ -1,0 +1,5 @@
+{
+  "id": "io.github.parlorcade.webos.service",
+  "description": "Installs, starts and looks after Parlorcade's background service",
+  "services": [{ "name": "io.github.parlorcade.webos.service" }]
+}

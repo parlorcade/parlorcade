@@ -12,7 +12,7 @@
   setup        setup isn't finished: RetroArch is left alone until its owner connects it
   full         nothing ticked, but no room inside the TV for what's on the drive
 """
-import http.server, json, os, shutil, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile, io
+import http.server, json, os, select, shutil, subprocess, sys, threading, time, urllib.error, urllib.request, zipfile, io
 
 if not os.path.exists("/.dockerenv"):
     sys.exit("this changes system folders: run it through removal-tv.sh")
@@ -104,7 +104,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 # --- the TV
 put("/lib/ld-linux.so.3")
-put("/usr/bin/luna-send", '#!/bin/sh\necho \'{"returnValue":true,"running":[]}\'\n', 0o755)
+put("/usr/bin/luna-send", '#!/bin/sh\necho "$@" >> /tmp/luna\necho \'{"returnValue":true,"running":[]}\'\n', 0o755)
 put("/usr/sbin/ls-control", '#!/bin/sh\necho "$1" >> /tmp/scans\n', 0o755)
 LUNA = "/var/luna-service2-dev"
 put(LUNA + "/manifests.d/other.app.json", "{}")
@@ -122,6 +122,7 @@ put(THEIRS + "/theirs.txt", "theirs")
 if WHAT == "full":  # the partition with RetroArch on it has less than the headroom left
     os.makedirs("/media/developer")
     sh("mount -t tmpfs -o size=20m tmpfs /media/developer")
+put("/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service", '#!/bin/sh\necho "$1" >> /tmp/elevated\n', 0o755)
 ELF = b"\x7fELF the real RetroArch"
 put(RAPP + "/retroarch", ELF, 0o755)
 put(RAPP + "/appinfo.json", '{"version": "1.22.2"}')
@@ -163,8 +164,22 @@ def install_app():
     shutil.copytree("/src/service", APP + "/service", dirs_exist_ok=True)
     put(APP + "/service/VERSION", "2026.12.9\n")
     put(APP + "/service/APP_ID", "io.github.parlorcade.webos\n")
-    out = sh(f"sh {APP}/service/install.sh")
-    ok(out.strip().endswith("ok 2026.12.9"), "install: " + out)
+    # As lgservice/service.js does it: run.sh when install.sh says "start".
+    p = subprocess.Popen(["sh", APP + "/service/install.sh"], stdout=subprocess.PIPE, text=True)
+    out = ""
+    for line in p.stdout:
+        out += line
+        if line == "start\n":
+            run_service()
+    ok(p.wait() == 0 and out.strip().endswith("ok 2026.12.9"), "install: " + out)
+
+
+def run_service():
+    r, w = os.pipe()  # like the connection to webOS's bus that lgservice/ has open
+    subprocess.Popen(["sh", APP + "/service/run.sh"], start_new_session=True, pass_fds=(w,))
+    os.close(w)
+    ok(select.select([r], [], [], 15)[0] and os.read(r, 1) == b"", "the service to let go of what it inherited")
+    os.close(r)
 
 
 def alive():
@@ -209,7 +224,10 @@ else:
 install_app()
 ok(os.readlink(HOOK) == APP + "/service/60-parlorcade" and os.access(HOOK, os.X_OK), "the boot script is a link into the app")
 ok(os.listdir(os.path.dirname(HOOK)) == ["60-parlorcade"], "and nothing else is with it")
-ok("started" in read(LOG), "it says what it did")
+sh(HOOK)
+wait(lambda: "returnValue" in read(LOG), "the boot script to call the service, and say so")
+ok(read("/tmp/elevated").split() == ["io.github.parlorcade.webos.service"]
+   and "luna://io.github.parlorcade.webos.service/start" in read("/tmp/luna"), "ours, with root")
 GAME = DRIVE + "/parlorcade/roms/gba/Game.gba"
 if WHAT == "setup":
     def untouched():
@@ -311,9 +329,9 @@ if WHAT == "keep":  # an update brings the whole set of the service's files, and
     os.kill(int(pid), 15)  # the power goes halfway through an update
     wait(lambda: not alive(), "the service to stop")
     os.rename(BASE + "/parts", BASE + "/parts.old")
-    sh(HOOK)
+    run_service()
     wait(alive, "the next start to put the old files back")
-    ok("unfinished update" in read(LOG), "and to say so")
+    ok("unfinished update" in read(BASE + "/service.log"), "and to say so")
     time.sleep(2)
 
 if WHAT == "restarted":
@@ -349,6 +367,8 @@ if WHAT == "restarted":
     ok(sorted(read(BASE + "/retroarch.cfg.before-parlorcade").splitlines()) == sorted(CFG.splitlines()), "with a fresh copy of the settings before")
     print("restarted: ok", flush=True)
     os._exit(0)
+for p in ("client-permissions.d/%s.root.json", "api-permissions.d/%s.api.public.json", "api-permissions.d/%s.api.lunabus.query.json"):
+    put(f"{LUNA}/{p % 'io.github.parlorcade.webos.service'}", "{}")  # left by the Homebrew Channel
 if WHAT == "uninstalled":
     uninstall_app()
     time.sleep(4)

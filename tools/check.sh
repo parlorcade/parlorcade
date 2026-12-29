@@ -10,6 +10,7 @@ for f in "$HERE"/service/*.sh "$HERE/service/60-parlorcade" "$HERE"/tools/*.sh; 
 if command -v node >/dev/null 2>&1; then
 	node "$HERE/tools/check-app.js"
 	node "$HERE/tools/check-qr.js"
+	node "$HERE/tests/lgservice.js"
 else
 	echo "node is not installed: the app's code is not checked" >&2
 fi
