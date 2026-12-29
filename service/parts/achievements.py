@@ -46,10 +46,12 @@ def ra_login(username, password=None, token=None):
     req = urllib.request.Request(RA_LOGIN, data=urllib.parse.urlencode(form).encode(),
                                  headers={"User-Agent": common.UA})
     try:
-        r = json.loads(urllib.request.urlopen(req, timeout=20).read() or b"{}")
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            r = json.loads(resp.read() or b"{}")
     except urllib.error.HTTPError as e:
         try:
-            r = json.loads(e.read() or b"{}")
+            with e:
+                r = json.loads(e.read() or b"{}")
         except ValueError:
             return False, f"RetroAchievements answered {e.code}"
     except (urllib.error.URLError, OSError, ValueError) as e:

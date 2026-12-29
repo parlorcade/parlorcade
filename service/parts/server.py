@@ -34,10 +34,11 @@ def check_server(raw):
         shown = base if typed else raw  # name what was typed, not the last scheme tried
         req = urllib.request.Request(base + "/api/heartbeat", headers={"User-Agent": common.UA})
         try:
-            resp = urllib.request.urlopen(req, timeout=10)
-            final = resp.geturl()
-            body = json.loads(resp.read(1 << 20) or b"null")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                final = resp.geturl()
+                body = json.loads(resp.read(1 << 20) or b"null")
         except urllib.error.HTTPError as e:
+            e.close()
             err = err or f"{shown} answered {e.code}: it doesn't look like a RomM server."
             continue
         except urllib.error.URLError as e:

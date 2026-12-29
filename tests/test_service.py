@@ -2867,7 +2867,9 @@ class Stash(unittest.TestCase):
 
         def ask(method, rel, *rest, **k):
             if rel.endswith("Game 2.srm"):
-                raise urllib.error.HTTPError(rel, code[0], "no", {}, None)
+                e = urllib.error.HTTPError(rel, code[0], "no", {}, None)
+                e.close()  # as ask_relay does
+                raise e
             return real(method, rel, *rest, **k)
         saves.ask_relay = ask
         code[0] = 502

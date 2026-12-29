@@ -50,9 +50,15 @@ function confirmRemoval(r, pick) {
     el("p", "lead", what ? "This also deletes " + what + " from the TV. That can’t be undone here."
                          : "Games, BIOS files and emulators stay where they are.")
   ], [button("Keep Parlorcade", "primary", setupBack), button("Remove", "danger", function () {
-    $("s-msg").textContent = "";
-    api("/removal", { games: !!pick.games, bios: !!pick.bios, cores: !!pick.cores }).then(removing)
-      .catch(function (e) { $("s-msg").textContent = e.message; });
+    state.setupStep = "removing";
+    setupFrame(null, "Removing Parlorcade", [el("p", "lead", "One moment…")], []);
+    stopInstalling().then(function () {
+      return api("/removal", { games: !!pick.games, bios: !!pick.bios, cores: !!pick.cores });
+    }).then(removing, function (e) {
+      state.setupStep = "remove";
+      confirmRemoval(r, pick);
+      $("s-msg").textContent = e.message;
+    });
   })]);
 }
 
