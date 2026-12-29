@@ -4,7 +4,10 @@ Versions are year.month.release.
 
 ## Unreleased
 
-- **Saves no longer get stuck after installing Parlorcade again.** If a game was played on another device meanwhile, its save on the TV stopped syncing, and only RetroArch's log said so. Now RomM's newest replaces the TV's if that's an older save of the same game that RomM still has. Otherwise Parlorcade asks which to keep when you start the game, and keeps the other one on the TV. Chose the wrong one? Select it under **This TV → Saves set aside** and choose **Use this one instead**.
+## 2026.12.9
+
+- **Saves no longer get stuck after installing Parlorcade again.** If a game was played on another device meanwhile, its save on the TV stopped syncing, and only RetroArch's log said so. Now RomM's newest replaces the TV's if that's an older save of the same game that RomM still has. Otherwise Parlorcade asks which to keep when you start the game. **This TV → Saves that differ** lists the ones still to choose.
+- **The wrong save can be put back.** The one you didn't choose stays on the TV. Select it under **This TV → Saves set aside** and choose **Use this one instead**.
 
 ## 2026.12.8
 

@@ -1,6 +1,6 @@
 {
     "id": "io.github.parlorcade.webos",
-    "version": "2026.12.8",
+    "version": "2026.12.9",
     "vendor": "Parlorcade",
     "type": "web",
     "main": "index.html",
