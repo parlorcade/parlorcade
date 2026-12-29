@@ -39,18 +39,41 @@ function giveRoot() {
 }
 function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 
-function runInstaller() {
-  return luna(OURS + "install").catch(function (e) {
+// One attempt at a time gets to install. A call to webOS can't be taken back, so
+// an answer that comes after a newer attempt, two minutes or the start of a
+// removal must not lead to an install: that would switch the service on again.
+var attempt = 0;
+var installSent = Promise.resolve();  // over once the last one sent is answered
+function inTime(run) {
+  var mine = ++attempt;
+  var current = function () { if (mine !== attempt) throw new Error("called off"); };
+  return Promise.race([run(current), wait(120000).then(function () {
+    if (mine === attempt) attempt++;
+    throw new Error("The TV didn't answer in two minutes.");
+  })]);
+}
+function sendInstall() {
+  var call = luna(OURS + "install");
+  installSent = call.catch(function () {});
+  return call;
+}
+function installAsRoot(current) {
+  current();
+  return giveRoot().then(function () { return wait(1000); })  // the one without root needs a moment to end
+    .then(function () { current(); return sendInstall(); });
+}
+function runInstaller(current) {
+  return sendInstall().catch(function (e) {
     if (!e.data || !e.data.needsRoot) throw e;
-    return installAsRoot();
+    return installAsRoot(current);
   });
 }
-function installAsRoot() {  // the one without root needs a moment to end
-  return giveRoot().then(function () { return wait(1000); }).then(function () { return luna(OURS + "install"); });
-}
-
-function inTime(work) {
-  return Promise.race([work, wait(120000).then(function () { throw new Error("The TV didn't answer in two minutes."); })]);
+// Before a removal: nothing new is installed, and what was already sent is over.
+function stopInstalling() {
+  attempt++;
+  return Promise.race([installSent, wait(30000).then(function () {
+    throw new Error("Parlorcade is still being installed. Try again in a moment.");
+  })]);
 }
 
 // The Python service runs on if webOS ends the one that looks after it. Calling
@@ -59,11 +82,13 @@ function watchService() {
   // Not next to an install or a removal: this could undo it.
   if (state.watchCall || !state.status || state.status.version !== CONF.version || state.setupStep === "removing") return;
   state.watchCall = true;
-  return inTime(luna(OURS + "start").catch(function (e) {
-    // This version was installed over itself: that takes root away, and the service is no older than the app.
-    if (e.data && e.data.needsRoot) return installAsRoot();
-    throw e;
-  })).then(function () { state.watchProblem = ""; }, function (e) {
+  return inTime(function (current) {
+    return luna(OURS + "start").catch(function (e) {
+      // This version was installed over itself: that takes root away, and the service is no older than the app.
+      if (e.data && e.data.needsRoot) return installAsRoot(current);
+      throw e;
+    });
+  }).then(function () { state.watchProblem = ""; }, function (e) {
     state.watchProblem = e.message;  // for This TV and Report this TV: games still work
   }).then(function () { state.watchCall = false; });
 }
@@ -73,7 +98,7 @@ function installService(update) {
   setupScreen();
   setupFrame(null, update ? "Updating Parlorcade on this TV" : "Installing Parlorcade on this TV",
     [el("p", "lead", "Setting up the background service through Homebrew Channel. This takes a few seconds.")], []);
-  inTime(runInstaller()).then(function () {
+  inTime(runInstaller).then(function () {
     setTimeout(start, 1500);
   }).catch(function (e) {
     // Another install may have finished meanwhile: use the service if it's up.

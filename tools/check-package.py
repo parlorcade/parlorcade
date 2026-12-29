@@ -61,8 +61,9 @@ def problems(ipk, app_id, version):
                       ("service/VERSION", files[f"{app}/service/VERSION"].decode().strip())):
         same(what, got, version)
 
-    # ares-package makes the folders writable by all, and its own packageinfo.json;
-    # service/install.sh takes that away on the TV. The files must be right from the start.
+    # ares-package makes the folders writable by all; service/install.sh takes that away from
+    # the app's and the service's on the TV. The files must be right from the start, except
+    # packageinfo.json: ares-package's own, in a folder the installer leaves alone.
     for name, m in entries.items():
         if not (m.isfile() or m.isdir()):
             out.append(f"{name} is a link or something else that isn't a file or folder")

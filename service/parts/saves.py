@@ -103,6 +103,7 @@ def ask_relay(method, rel, paired, body=None, timeout=90):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.read()
     except urllib.error.HTTPError as e:
+        e.close()  # only its code is used
         if e.code == 421:
             raise Switched("the RomM server was changed") from e
         raise

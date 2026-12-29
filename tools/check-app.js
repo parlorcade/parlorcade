@@ -13,11 +13,27 @@ const fs = require("fs"), path = require("path");
 const app = process.argv[2] || path.join(__dirname, "..", "app");
 const bad = [], where = {};
 const files = fs.readdirSync(path.join(app, "js")).sort().map((f) => "js/" + f);
+// The top-level names a file declares: also the later ones of `var a = f(1, 2), b;`.
+function names(src) {
+  const out = [...src.matchAll(/^function ([\w$]+)/gm)].map((m) => m[1]);
+  for (const m of src.matchAll(/^(?:var|let|const) /gm)) {
+    let depth = 0, text = "";
+    const rest = src.slice(m.index + m[0].length).replace(/\/\/ .*$|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/gm, "0");
+    for (const c of rest) {
+      if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c)) depth--;
+      else if (depth === 0 && c === ";") break;
+      else if (depth === 0) text += c;
+    }
+    out.push(...text.split(",").map((d) => d.trim().match(/^[\w$]+/)[0]));
+  }
+  return out;
+}
 for (const f of files.concat("qr.js")) {
   const src = fs.readFileSync(path.join(app, f), "utf8");
   try { new Function(src); } catch (e) { bad.push(f + ": " + e.message); }
   if (f !== "qr.js" && !/^(\/\/.*\n)*"use strict";\n/.test(src)) bad.push(f + ': "use strict" isn\'t its first statement');
-  for (const m of src.matchAll(/^(?:var|let|const|function) ([A-Za-z_$][\w$]*)/gm)) (where[m[1]] = where[m[1]] || []).push(f);
+  for (const name of names(src)) (where[name] = where[name] || []).push(f);
 }
 for (const n of Object.keys(where)) if (where[n].length > 1) bad.push(n + " is declared twice: " + where[n].join(", "));
 const loaded = [...fs.readFileSync(path.join(app, "index.html"), "utf8").matchAll(/<script src="(js\/[^"]+)">/g)].map((m) => m[1]);
