@@ -56,14 +56,13 @@ function stepReport() {
 function reportWithoutService(problem) {
   var back = function () { state.installTried = false; start(); };
   var quiet = function (e) { return {}; };
-  var sh = "grep -m1 'CPU part' /proc/cpuinfo; uname -rm; grep MemTotal /proc/meminfo; python3 -V 2>&1 || echo no python3";
   Promise.all([
     luna("luna://com.webos.service.tv.systemproperty/getSystemInfo",
       { keys: ["modelName", "sdkVersion", "firmwareVersion", "boardType"] }).catch(quiet),
-    luna("luna://org.webosbrew.hbchannel.service/exec", { command: sh }).catch(quiet)
+    luna(OURS + "about").catch(quiet)
   ]).then(function (got) {
-    var tv = got[0], root = typeof got[1].stdoutString === "string";
-    var lines = (got[1].stdoutString || "").trim().replace(/[ \t]+/g, " ").split("\n").join(", ");
+    var tv = got[0], root = got[1].root === true;
+    var lines = (got[1].text || "").trim().replace(/[ \t]+/g, " ").split("\n").join(", ");
     showReport({ tv: (tv.modelName || "unknown").split(".")[0],
       system: "webOS " + (tv.sdkVersion || "unknown") + ", firmware " + (tv.firmwareVersion || "unknown"),
       chip: (tv.boardType || "unknown chip").split("_")[0] + (lines ? ", " + lines : ""),

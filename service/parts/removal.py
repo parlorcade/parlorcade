@@ -263,6 +263,17 @@ def remove_boot_hook():
             os.remove(p)
 
 
+def remove_permissions():
+    """The files the Homebrew Channel added to give lgservice/ root. webOS
+    can leave them behind: updating the app makes it forget about them."""
+    name = os.path.basename(common.app_dir()) + ".service"
+    for d in ("/var/luna-service2-dev", "/var/luna-service2"):
+        for p in (f"client-permissions.d/{name}.root.json", f"api-permissions.d/{name}.api.public.json",
+                  f"api-permissions.d/{name}.api.lunabus.query.json"):
+            if os.path.isfile(os.path.join(d, p)):
+                os.remove(os.path.join(d, p))
+
+
 def wipe_base():
     """Delete the service's folder. If games, emulators or BIOS files stay, so
     do the lists of them, for a later install to pick up."""
@@ -318,6 +329,7 @@ def remove_parlorcade(games=False, bios=False, cores=False, ask=True):
     if ask:
         step("Signing out of RomM", server.unpair)
     step("Stopping Parlorcade", remove_boot_hook)
+    step("Taking back root", remove_permissions)
     if ask:  # app.key and relay.key go last: the app still asks how it went
         for n in ("state.json", "cheevos.json", "signins.json", "ha-webhook.url"):
             if os.path.exists(os.path.join(common.BASE, n)):

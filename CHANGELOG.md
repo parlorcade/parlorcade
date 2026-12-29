@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **Parlorcade's background service is now started through webOS's own service system.** If it stops unexpectedly, it's started again by itself instead of at the next restart of the TV.
+
 ## 2026.12.9
 
 - **Saves no longer get stuck after installing Parlorcade again.** If a game was played on another device meanwhile, its save on the TV stopped syncing, and only RetroArch's log said so. Now RomM's newest replaces the TV's if that's an older save of the same game that RomM still has. Otherwise Parlorcade asks which to keep when you start the game. **This TV → Saves that differ** lists the ones still to choose.

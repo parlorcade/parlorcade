@@ -1,11 +1,10 @@
 // Copyright (C) 2026 Parlorcade contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Install, setup and "This TV": getting the service running on the TV, through the
-// Homebrew Channel.
+// Install, setup and "This TV": getting the service running on the TV, through
+// Parlorcade's own service on webOS's bus (lgservice/).
 "use strict";
 
-// Luna calls from the app. Homebrew Channel's service is public, and its
-// exec method runs a command as root: that's how the app installs its service.
+// Luna calls from the app: to webOS, the Homebrew Channel and our own service.
 var bridges = [];
 function luna(uri, params) {
   return new Promise(function (ok, fail) {
@@ -15,13 +14,34 @@ function luna(uri, params) {
     b.onservicecallback = function (msg) {
       bridges.splice(bridges.indexOf(b), 1);
       var r;
-      try { r = JSON.parse(msg); } catch (e) { return fail(e); }
+      try { r = JSON.parse(msg); } catch (x) { return fail(x); }
       if (r.returnValue === false) {
-        return fail(new Error(((r.stdoutString || "").trim().split("\n").pop()) || r.errorText || "call failed"));
+        var e = new Error((r.stdoutString || "").trim().split("\n").pop() || r.errorText || "call failed");
+        e.data = r;
+        return fail(e);
       }
       ok(r);
     };
     b.call(uri, JSON.stringify(params || {}));
+  });
+}
+
+var OURS = "luna://" + CONF.appId + ".service/";
+
+// Our service starts without root. The Homebrew Channel gives it that, once
+// after every install or update of the app.
+function giveRoot() {
+  return luna("luna://org.webosbrew.hbchannel.service/exec", {
+    command: "/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service " + CONF.appId + ".service"
+  });
+}
+function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+
+function runInstaller() {
+  return luna(OURS + "install").catch(function (e) {
+    if (!e.data || !e.data.needsRoot) throw e;
+    // The one without root needs a moment to end.
+    return giveRoot().then(function () { return wait(1000); }).then(function () { return luna(OURS + "install"); });
   });
 }
 
@@ -30,10 +50,7 @@ function installService(update) {
   setupScreen();
   setupFrame(null, update ? "Updating Parlorcade on this TV" : "Installing Parlorcade on this TV",
     [el("p", "lead", "Setting up the background service through Homebrew Channel. This takes a few seconds.")], []);
-  var sh = "/media/developer/apps/usr/palm/applications/" + CONF.appId + "/service/install.sh";
-  luna("luna://org.webosbrew.hbchannel.service/exec", { command: "sh " + sh }).then(function (r) {
-    var out = (r.stdoutString || "").trim().split("\n").pop();
-    if (out.indexOf("ok") !== 0) throw new Error(out || (r.stderrString || "").trim() || "the installer said nothing");
+  Promise.race([runInstaller(), wait(120000).then(function () { throw new Error("The TV didn't answer in two minutes."); })]).then(function () {
     setTimeout(start, 1500);
   }).catch(function (e) {
     // Another install may have finished meanwhile: use the service if it's up.

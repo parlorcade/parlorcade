@@ -2,10 +2,10 @@
 # Copyright (C) 2026 Parlorcade contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Parlorcade: install or update the background service from this app package.
-# The TV app runs this as root through the Homebrew Channel
-# (luna://org.webosbrew.hbchannel.service/exec) when its service is missing or
-# older than the app. Safe to run again: only changed files are replaced.
-# Prints one line, "ok <version>" or "error: <why>".
+# lgservice/service.js runs this as root when the TV app finds its service
+# missing or older than the app. Safe to run again: only changed files are replaced.
+# Prints "start" when it's time to run run.sh, which is up to whoever runs this,
+# and ends with one line, "ok <version>" or "error: <why>".
 set -eu
 SRC=$(cd "$(dirname "$0")" && pwd)
 # Root-only, outside /media/developer (writable by every user on the TV).
@@ -34,9 +34,13 @@ python3 -c 'import sys, ctypes, ssl, urllib.request, zlib; sys.exit(sys.version_
 
 # The app unpacks owned by the build machine's user with world-writable
 # folders; this copies the service out of it as root, so first make it root's.
+# The same goes for the folder of lgservice/, which runs as root.
 APPDIR=$(dirname "$SRC")
-chown -R 0:0 "$APPDIR" 2>/dev/null || true
-chmod -R go-w "$APPDIR" 2>/dev/null || true
+for d in "$APPDIR" "$APPDIR/../../services/$(basename "$APPDIR").service"; do
+	[ -d "$d" ] || continue
+	chown -R 0:0 "$d" 2>/dev/null || true
+	chmod -R go-w "$d" 2>/dev/null || true
+done
 
 mkdir -p "$BASE" /var/lib/webosbrew/init.d
 chmod 700 "$BASE"
@@ -91,16 +95,7 @@ put "$SRC/APP_ID" "$BASE/APP_ID" 644
 # A build's preset RomM server (build.sh ROMM_SERVER=...), offered in setup.
 if [ -f "$SRC/defaults.json" ]; then put "$SRC/defaults.json" "$BASE/defaults.json" 644
 else rm -f "$BASE/defaults.json"; fi
-if [ "$PREVIEW" = 1 ]; then
-	# The preview pairs as a device of its own, and never claims, installs or changes RetroArch.
-	cat > "$BASE/start" <<START
-#!/bin/sh
-cd "$BASE"
-PARLORCADE_HOME=$BASE PARLORCADE_PREVIEW=1 PARLORCADE_RELAY_PORT=$PORT nohup nice -n 10 python3 -u "$BASE/parlorcade.py" serve >> "$BASE/service.log" 2>&1 </dev/null &
-START
-	chmod 755 "$BASE/start"
-	INIT=$BASE/start
-else
+if [ "$PREVIEW" = 0 ]; then
 	# A link into the app's folder, not a copy: uninstalling the app must be
 	# enough to stop anything starting with the TV (webosbrew's publishing rules).
 	chmod 755 "$SRC/60-parlorcade"
@@ -119,7 +114,7 @@ running=0
 [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -q parlorcade.py "/proc/$pid/cmdline" && running=1
 if [ "$changed" = 1 ] || [ "$running" = 0 ]; then
 	[ "$running" = 1 ] && kill "$pid" && sleep 1
-	"$INIT"
+	echo start
 	n=0
 	while [ "$n" -lt 20 ]; do
 		pid=$(cat "$BASE/service.lock" 2>/dev/null || true)

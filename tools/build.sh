@@ -51,8 +51,21 @@ json.dump(a, open(f"{d}/appinfo.json", "w"), indent=2)
 conf = {"version": v, "port": int(port), "preview": preview == "1", "appId": app_id}
 open(f"{d}/version.js", "w").write("window.PARLORCADE_BUILD = " + json.dumps(conf) + ";\n")
 PY
-(cd "$HERE/service" && cp parlorcade.py systest.py retroarch-wrapper.sh 60-parlorcade install.sh uninstall.sh "$STAGE/pkg/service/" &&
+(cd "$HERE/service" && cp parlorcade.py systest.py retroarch-wrapper.sh 60-parlorcade run.sh install.sh uninstall.sh "$STAGE/pkg/service/" &&
 	mkdir "$STAGE/pkg/service/parts" && cp parts/*.py "$STAGE/pkg/service/parts/")
+# The service on webOS's own bus is a folder, and an id, of its own.
+mkdir "$STAGE/lgservice"
+cp "$HERE/lgservice/service.js" "$STAGE/lgservice/"
+python3 - "$HERE/lgservice" "$STAGE/lgservice" "$VERSION" "$PKG_ID.service" <<'PY'
+import json, sys
+src, out, version, name = sys.argv[1:]
+p, s = json.load(open(f"{src}/package.json")), json.load(open(f"{src}/services.json"))
+p.update(name=name, version=version)
+s.update(id=name)
+s["services"][0]["name"] = name
+json.dump(p, open(f"{out}/package.json", "w"), indent=2)
+json.dump(s, open(f"{out}/services.json", "w"), indent=2)
+PY
 printf '%s\n' "$VERSION" > "$STAGE/pkg/service/VERSION"
 printf '%s\n' "$APP_ID" > "$STAGE/pkg/service/APP_ID"   # the installed app's id, never .preview
 if [ -n "${ROMM_SERVER:-}" ]; then
@@ -62,7 +75,7 @@ chmod 755 "$STAGE/pkg/service/"*.sh "$STAGE/pkg/service/60-parlorcade"
 
 mkdir -p "$DIST/repo"
 rm -f "$DIST"/*.ipk "$DIST/repo"/*.ipk
-ares-package -n -o "$DIST" "$STAGE/pkg" >/dev/null
+ares-package -n -o "$DIST" "$STAGE/pkg" "$STAGE/lgservice" >/dev/null
 IPK=$DIST/${PKG_ID}_${VERSION}_all.ipk
 [ -f "$IPK" ] || { echo "ares-package made no $IPK" >&2; ls "$DIST" >&2; exit 1; }
 cp "$IPK" "$DIST/repo/"

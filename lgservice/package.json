@@ -1,0 +1,6 @@
+{
+  "name": "io.github.parlorcade.webos.service",
+  "version": "0.0.0",
+  "main": "service.js",
+  "license": "GPL-3.0-or-later"
+}

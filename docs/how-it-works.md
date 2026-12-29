@@ -1,11 +1,14 @@
 # How Parlorcade works
 
-Parlorcade has two parts, shipped in one Homebrew Channel package:
+Parlorcade has three parts, shipped in one Homebrew Channel package:
 
 - **The TV app** (`app/`): a webOS web app, the screens you use. It holds no credentials; it only talks to the service on the TV's own loopback address.
 - **The service** (`service/parlorcade.py` and `service/parts/`): a Python program (standard library only, as webOS has Python 3 but no pip) that runs as root in the background. It holds the RomM device token, downloads games, writes RetroArch's playlists and settings, and answers the app on `127.0.0.1:8765`.
+- **The starter** (`lgservice/`): a small JavaScript service on webOS's own service bus, `io.github.parlorcade.webos.service`. It installs the Python service, starts it, and starts it again if it stops unexpectedly.
 
-The first time the app opens, it asks the Homebrew Channel to run `service/install.sh` as root, which copies the service to `/var/lib/parlorcade` and adds a boot script so the service starts with the TV. That is a link, `/var/lib/webosbrew/init.d/60-parlorcade`, to a file in the app's own folder, so once the app is gone nothing starts any more. What it did at the last start is in `/var/lib/webosbrew/parlorcade-boot.log`. When the package is updated, the app notices the service is older and runs the installer again.
+The first time the app opens, it asks the Homebrew Channel to give the starter root, which is the only command it has it run. The starter then runs `service/install.sh`, which copies the service to `/var/lib/parlorcade` and adds a boot script. Any app on the TV can call the starter, so it takes no parameters: it can install and start the service that came with Parlorcade, say what TV this is, and nothing else.
+
+The boot script is a link, `/var/lib/webosbrew/init.d/60-parlorcade`, to a file in the app's own folder, so once the app is gone nothing starts any more. It gives the starter root, as updating the app takes that away, and asks it to start the service. What it did at the last start is in `/var/lib/webosbrew/parlorcade-boot.log`. When the package is updated, the app notices the service is older and has it installed again.
 
 ## Where things are
 
@@ -147,7 +150,7 @@ Games you keep on a USB drive stay there, but RetroArch most likely can't open t
 
 Emulators, BIOS files and artwork kept on the drive are moved back inside the TV. If they don't fit, or the drive isn't plugged in, they stay on the drive and RetroArch starts with none; it can download emulators again itself.
 
-**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for two minutes, then stops for good and puts RetroArch back. Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. If a game is open, it waits until RetroArch is closed.
+**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for two minutes, then stops for good and puts RetroArch back. (webOS ends the starter at once, but the service runs apart from it.) Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. If a game is open, it waits until RetroArch is closed.
 
 If the TV restarts before that, nothing of Parlorcade's runs any more. RetroArch's launcher then does it the next time you open RetroArch: it sees that Parlorcade is gone, and puts back RetroArch's settings and its own launcher. If something can't be put back, it's tried again the next time. Emulators, BIOS files and artwork kept on a USB drive stay on the drive, and RetroArch starts with none.
 
@@ -157,4 +160,4 @@ To have RetroArch put back at once, run this as root before uninstalling:
 sh /media/developer/apps/usr/palm/applications/io.github.parlorcade.webos/service/uninstall.sh
 ```
 
-What stays behind does nothing by itself: `/var/lib/parlorcade`, which only root can read and which still holds the TV's sign-in to RomM, three small files with `parlorcade` in their names under `/var/luna-service2-dev` (the screensaver permission) and, after such a restart, the broken link `/var/lib/webosbrew/init.d/60-parlorcade` and the log `/var/lib/webosbrew/parlorcade-boot.log`. To sign the TV out, delete it from your devices in RomM. These can be deleted by hand, as can `/media/developer/parlorcade` and `parlorcade` on the drive, which hold games.
+What stays behind does nothing by itself: `/var/lib/parlorcade`, which only root can read and which still holds the TV's sign-in to RomM, and, after such a restart, up to six small files with `parlorcade` in their names under `/var/luna-service2-dev` (permissions for the starter and the screensaver), the broken link `/var/lib/webosbrew/init.d/60-parlorcade` and the log `/var/lib/webosbrew/parlorcade-boot.log`. To sign the TV out, delete it from your devices in RomM. These can be deleted by hand, as can `/media/developer/parlorcade` and `parlorcade` on the drive, which hold games.
