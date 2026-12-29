@@ -78,43 +78,6 @@ rm -f "$DIST"/*.ipk "$DIST/repo"/*.ipk
 ares-package -n -o "$DIST" "$STAGE/pkg" "$STAGE/lgservice" >/dev/null
 IPK=$DIST/${PKG_ID}_${VERSION}_all.ipk
 [ -f "$IPK" ] || { echo "ares-package made no $IPK" >&2; ls "$DIST" >&2; exit 1; }
-# ares-package makes every folder writable by all and leaves everything owned by
-# whoever built it. webOS keeps both when it installs the app, and some of these
-# files run as root on the TV, so they're root's from the start.
-python3 - "$IPK" <<'PY'
-import gzip, io, sys, tarfile
-
-def rootly(data):
-    out = io.BytesIO()
-    with tarfile.open(fileobj=io.BytesIO(data)) as old, \
-            gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz, \
-            tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as new:
-        for m in old:
-            if not (m.isfile() or m.isdir()):
-                sys.exit(f"{m.name}: neither a file nor a folder")
-            m.uid = m.gid = 0
-            m.uname = m.gname = "root"
-            m.mode = 0o755 if m.isdir() or m.mode & 0o100 else 0o644
-            m.pax_headers = {}
-            new.addfile(m, old.extractfile(m) if m.isfile() else None)
-    return out.getvalue()
-
-ipk = open(sys.argv[1], "rb").read()
-magic, at, out, seen = b"!<arch>\n", 8, b"!<arch>\n", []
-if ipk[:8] != magic:
-    sys.exit("not an ipk")
-while at < len(ipk):  # an ar archive: a 60-byte header before each file, padded to an even length
-    head, size = ipk[at:at + 60], int(ipk[at + 48:at + 58])
-    data, name = ipk[at + 60:at + 60 + size], head[:16].decode().strip().rstrip("/")
-    at += 60 + size + size % 2
-    if name.endswith(".tar.gz"):
-        data = rootly(data)
-    out += head[:48] + str(len(data)).ljust(10).encode() + head[58:] + data + b"\n" * (len(data) % 2)
-    seen.append(name)
-if seen != ["debian-binary", "control.tar.gz", "data.tar.gz"]:
-    sys.exit(f"unexpected files in the ipk: {seen}")
-open(sys.argv[1], "wb").write(out)
-PY
 cp "$IPK" "$DIST/repo/"
 cp "$HERE/app/largeIcon.png" "$DIST/repo/icon.png"
 cp "$HERE/site/homebrew-channel.html" "$DIST/repo/"

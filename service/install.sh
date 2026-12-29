@@ -32,9 +32,8 @@ esac
 python3 -c 'import sys, ctypes, ssl, urllib.request, zlib; sys.exit(sys.version_info < (3, 8))' 2>/dev/null ||
 	{ echo "error: this TV's webOS is too old. Parlorcade needs webOS 8 (also called webOS 23) or newer"; exit 1; }
 
-# What runs as root from the app's two folders must be root's alone. The package
-# has it so, but webOS leaves folders that were there before an update as they
-# were, and packages up to 2026.12.10 made them writable by every user.
+# ares-package makes every folder writable by all, and what's in them belongs to
+# the build machine's user. Some of it runs as root (lgservice/ too), so make it root's.
 APPDIR=$(dirname "$SRC")
 for d in "$APPDIR" "$APPDIR/../../services/$(basename "$APPDIR").service"; do
 	[ -d "$d" ] || continue

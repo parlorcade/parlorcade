@@ -4,7 +4,6 @@ Versions are year.month.release.
 
 ## Unreleased
 
-- **The app's files belong to root as soon as it's installed.** In 2026.12.10, some of its folders could be written to by every user on the TV until Parlorcade was first opened.
 - **The background service is looked after again** if webOS ends the part that restarts it.
 - **Other apps on the TV can't install Parlorcade's service** or switch it back on.
 
