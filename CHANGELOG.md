@@ -4,7 +4,10 @@ Versions are year.month.release.
 
 ## Unreleased
 
+## 2026.12.10
+
 - **Parlorcade's background service is now started through webOS's own service system.** If it stops unexpectedly, it's started again by itself instead of at the next restart of the TV.
+- **Clearer when setup fails.** If the Homebrew Channel can't give Parlorcade root, the screen says so and why, instead of showing a command. Long lines on **Report this TV** no longer run off the screen.
 
 ## 2026.12.9
 
