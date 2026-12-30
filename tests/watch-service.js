@@ -24,10 +24,11 @@ const box = {
   state, CONF: { version: "1.0.0", appId: "app" }, PalmServiceBridge: Bridge, console,
   setTimeout: (fn, ms) => { if (ms > 20000) timers.push(fn); else setImmediate(fn); },
   document: { hidden: false, addEventListener: (name, fn) => { shown.push(fn); } }, window: { addEventListener() {} },
-  api: () => new Promise(() => {}), launchError() {}, watchQueue() {}, $: () => ({ hidden: true })
+  api: () => new Promise((ok) => { if (box.status) ok(box.status); }), launchError() {}, watchQueue() {}, $: () => ({ hidden: true })
 };
 vm.createContext(box);
 for (const f of ["service.js", "main.js"]) vm.runInContext(fs.readFileSync(path.join(__dirname, "../app/js", f), "utf8"), box, { filename: f });
+const start = box.start;
 box.justUnlocked = box.start = function () {};
 
 const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(setImmediate); };
@@ -108,5 +109,14 @@ async function toScreen(answers) {
   assert.strictEqual(await toScreen({ start: NO_ROOT }), "");
   state.status = null;
   assert.strictEqual(await toScreen({ start: NO_ROOT }), "");
+
+  // Opened while a removal goes on (webOS closed the app meanwhile): back to that, and nothing is installed.
+  let screens = [];
+  calls.length = 0;
+  Object.assign(box, { setupScreen: () => screens.push("setup"), removing: () => screens.push("removing"),
+    installService: () => screens.push("install"), showPair: () => screens.push("pair"), status: { version: "0.9.0", paired: false, removing: true } });
+  start();
+  await settle();
+  assert.deepStrictEqual([screens, calls], [["setup", "removing"], []]);
   console.log("watch-service: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

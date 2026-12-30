@@ -122,7 +122,8 @@ def status(ask):
     out = {"paired": bool(ask.token and common.SERVER) and not common.signed_out(),
            "signed_out": common.signed_out(), "server": common.SERVER or None, "pairing": None, "storage": None,
            "version": common.VERSION, "name": server.tv_name(), "preview": common.PREVIEW,
-           "setup_done": bool(common.load_config().get("setup_done"))}
+           "setup_done": bool(common.load_config().get("setup_done")),
+           "removing": removal.REMOVE_JOB["running"]}
     if out["paired"]:
         out["saves"] = aside.question()  # whose are they? asked before anything syncs
     if server.PAIRING.get("user_code"):
