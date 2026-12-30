@@ -266,6 +266,15 @@ for d in ({RA!r}, {RA + "/system"!r}, {RA + "/playlists"!r}, {RA + "/cores"!r}):
     r = subprocess.run([sys.executable, "-c", tries], capture_output=True, text=True)
     ok(r.returncode == 0, "RetroArch can use everything made before its first start: " + r.stderr)
     ok(not [p for p, _, _ in os.walk(BASE) if p != BASE and os.stat(p).st_mode & 0o002], "the service's own folder isn't opened up")
+    # The TV restarts: in developer mode webOS makes all of /media/developer writable by everyone.
+    STARTER = APPS.replace("applications", "services/") + os.path.basename(APP) + ".service"
+    shutil.copytree("/src/lgservice", STARTER)
+    os.kill(int(read(BASE + "/service.lock")), 9)
+    wait(lambda: not alive(), "the service to stop")
+    sh(f"chown -R 1001:1001 {STARTER}; chmod -R 777 /media/developer")
+    run_service()
+    left = lambda: sh(f"find {APP} {STARTER} ! -user 0 -o -perm -002").split()
+    wait(lambda: not left(), "the app's and the starter's folders to be root's alone again")
     print("new: ok", flush=True)
     os._exit(0)
 wait(lambda: os.path.ismount("/var/palm/jail/com.retroarch.webos" + DRIVE + "/parlorcade"), "the drive in the jail")

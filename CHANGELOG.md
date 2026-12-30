@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **Parlorcade's starter is protected again after the TV restarts.** In developer mode, webOS makes the files of every homebrew app writable by all programs on the TV each time it starts. Parlorcade already took that back for its own folder, but not for the small part that starts it.
+
 ## 2026.12.12
 
 - **Removing Parlorcade goes on if the app is closed meanwhile,** or if webOS closes it to free memory. Opened again during the removal, it asked to pair the TV and then set itself up again.
