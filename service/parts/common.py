@@ -568,3 +568,9 @@ RELAY_URL = f"http://127.0.0.1:{RELAY_PORT}/api/sync/retroarch/"
 def app_dir():
     return os.environ.get("PARLORCADE_APP_DIR") or os.path.join(
         "/media/developer/apps/usr/palm/applications", APP_ID)
+
+
+def starter_dir():
+    """Where webOS puts lgservice/ when it installs the app."""
+    d = app_dir()
+    return os.path.join(os.path.dirname(os.path.dirname(d)), "services", os.path.basename(d) + ".service")

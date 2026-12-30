@@ -56,9 +56,10 @@ PRIVATE_DIRS = ("servers",)
 def lock_down():
     """Permissions the service can rely on, whatever older versions or copies
     left: its folder and files writable by root only, secrets and folders
-    holding them root-only, and the app's own folder (unpacked owned by the
-    build machine's user, world-writable) owned by root and not writable by
-    others, since install.sh copies the service from it as root."""
+    holding them root-only, and the app's own folder and its starter's owned by
+    root and not writable by others, since what's in them runs as root.
+    install.sh does that too, but in developer mode webOS makes everything
+    under /media/developer writable by all each time the TV starts."""
     if os.geteuid() != 0:
         return
     def tighten(path, private):
@@ -83,11 +84,11 @@ def lock_down():
                             tighten(x, True)
                 continue  # parts/: install.sh sets those
             tighten(p, private)
-        d = common.app_dir()
-        if os.path.isdir(d) and not os.path.islink(d):
-            for r, ds, fs in os.walk(d):
-                for x in [r] + [os.path.join(r, f) for f in fs]:
-                    tighten(x, False)
+        for d in (common.app_dir(), common.starter_dir()):
+            if os.path.isdir(d) and not os.path.islink(d):
+                for r, ds, fs in os.walk(d):
+                    for x in [r] + [os.path.join(r, f) for f in fs]:
+                        tighten(x, False)
     except OSError as e:
         common.log(f"permissions: {e}")
 
