@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+## 2026.12.12
+
 - **Removing Parlorcade goes on if the app is closed meanwhile,** or if webOS closes it to free memory. Opened again during the removal, it asked to pair the TV and then set itself up again.
 
 ## 2026.12.11
