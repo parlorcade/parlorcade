@@ -14,7 +14,8 @@ from . import common, drives
 # lies over its program, inside RetroArch's jail: a bind mount, so nothing in
 # RetroArch's folder changes, and a restart of the TV clears it whatever
 # happens. Once webOS has started the script, the mount is taken away. The
-# script waits for that, and runs RetroArch's own program with the game.
+# script waits for that, and runs RetroArch's own program with the game. It
+# waits longer than the service looks for it, so a slow TV only takes longer.
 
 PROGRAM = os.path.join(common.APP, "retroarch")
 OVER = common.RA_JAIL + PROGRAM  # the same file, as RetroArch's jail shows it
@@ -36,7 +37,7 @@ def script(args):
 R={shlex.quote(PROGRAM)}
 n=0
 while {{ read -r a; read -r a; }} < "$R"; [ "$a" = {shlex.quote(MARK)} ]; do
-	[ "$n" -lt 100 ] || exit 1
+	[ "$n" -lt {int(OPENS_WITHIN + 10) * 10} ] || exit 1
 	sleep 0.1; n=$((n + 1))
 done
 exec "$R" {shlex.join(args)}
@@ -119,6 +120,7 @@ def own_program():
     program, which was kept as retroarch.bin. Put it back. Only while
     RetroArch is closed."""
     real = os.path.join(common.APP, "retroarch.bin")
+    left = [os.path.join(common.APP, ".config", n) for n in ("parlorcade-undo", "parlorcade-launch.log")]
     with LOCK:
         if not os.path.exists(real):
             return
@@ -129,13 +131,14 @@ def own_program():
         updated = now.startswith(b"\x7fELF")  # RetroArch was, and brought its own along
         if not updated and b"Parlorcade" not in now:
             return  # someone else's launcher
+        if updated and not any(map(os.path.exists, left)):
+            return  # every version that kept one left these too, so it isn't ours to delete
         with common.as_retroarch(common.APP):
             if updated:
                 os.remove(real)
             else:
                 os.replace(real, PROGRAM)
-            for n in ("parlorcade-undo", "parlorcade-launch.log"):
-                p = os.path.join(common.APP, ".config", n)
+            for p in left:
                 if os.path.exists(p):
                     os.remove(p)
         common.log("RetroArch has its own program back; games are started without changing it now")

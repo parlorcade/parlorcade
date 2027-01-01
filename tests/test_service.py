@@ -1673,6 +1673,11 @@ class Launching(unittest.TestCase):
         os.replace(real, launching.PROGRAM)
         self.assertEqual(p.communicate(timeout=5)[0].splitlines(), [launching.PROGRAM] + args)
 
+    def test_the_script_outwaits_the_service(self):
+        launching.OPENS_WITHIN = 30
+        tries = re.search(r'"\$n" -lt (\d+)', launching.script([]))[1]
+        self.assertGreater(int(tries) * 0.1, launching.OPENS_WITHIN)
+
     def test_the_mount_is_only_there_for_the_launch(self):
         self.program("\x7fELF")
         self.assertTrue(launching.start(["x"]))
@@ -1691,18 +1696,27 @@ class Launching(unittest.TestCase):
 
     def test_the_launcher_of_before(self):
         kept = launching.PROGRAM + ".bin"
-        for now, after in (("#!/bin/sh\n# Copyright (C) 2026 Parlorcade contributors\n", "\x7fELF old"),
-                           ("\x7fELF new", "\x7fELF new"),  # RetroArch was updated
-                           (None, "\x7fELF old"),            # the power went between two steps
-                           ("#!/bin/sh\n# someone else's\n", None)):
+        undo, log = (self.app + "/.config/" + n for n in ("parlorcade-undo", "parlorcade-launch.log"))
+        for now, sign, after in (("#!/bin/sh\n# Copyright (C) 2026 Parlorcade contributors\n", undo, "\x7fELF old"),
+                                 ("\x7fELF new", undo, "\x7fELF new"),  # RetroArch was updated
+                                 ("\x7fELF new", log, "\x7fELF new"),
+                                 ("\x7fELF new", None, None),           # someone else's copy
+                                 (None, None, "\x7fELF old"),           # the power went between two steps
+                                 ("#!/bin/sh\n# someone else's\n", undo, None)):
             for p in (kept, launching.PROGRAM):
                 if os.path.exists(p):
                     os.remove(p)
             write(kept, "\x7fELF old")
+            for p in (undo, log):
+                if os.path.exists(p):
+                    os.remove(p)
+            if sign:
+                write(sign, "")
             if now:
                 self.program(now)
             launching.own_program()
             self.assertEqual((read(launching.PROGRAM), os.path.exists(kept)), (after or now, after is None))
+            self.assertEqual(any(map(os.path.exists, (undo, log))), bool(sign and after is None))
 
 
 class NowPlaying(unittest.TestCase):

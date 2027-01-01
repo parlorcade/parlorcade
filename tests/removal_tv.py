@@ -134,6 +134,7 @@ if WHAT == "again":
     put(RAPP + "/.config/parlorcade-undo", "x")
 elif WHAT == "delete":  # and one that RetroArch was updated over
     put(RAPP + "/retroarch.bin", ELF + b" of before", 0o755)
+    put(RAPP + "/.config/parlorcade-undo", "x")
 put(RAPP + "/appinfo.json", '{"version": "1.22.2"}')
 CFG = 'webdav_url = "http://nas/dav"\nquit_on_close_content = "0"\ncheevos_enable = "true"\ncheevos_username = "before"\nvideo_vsync = "true"\n'
 if WHAT == "keep":
