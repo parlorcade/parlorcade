@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+## 2027.1.0
+
 - **Parlorcade no longer changes RetroArch's program.** To start games, it used to put a launcher of its own in the program's place, and put it back after every RetroArch update. Now a small script is laid over it for the moment a game is started, and nothing in RetroArch's folder is replaced. RetroArch's own program comes back by itself after the update.
 - **RetroArch now keeps the screensaver off itself, as it does without Parlorcade.** That includes paused games: before, the screensaver could start once no controller had been touched for five minutes. On an OLED TV, close the game when you take a longer break. Parlorcade's own screensaver helper, and the permission it needed from webOS, are gone and are removed from your TV by the update.
 - **Going to the home screen and back no longer loses the game on webOS 8.** Choosing RetroArch there used to open it again without the game.

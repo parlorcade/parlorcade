@@ -25,7 +25,7 @@ sys.dont_write_bytecode = True
 import madeup  # noqa: E402
 from parts import appapi, common, drives, emulators, installs, main, netplay, playing, retroarch, server  # noqa: E402
 
-common.VERSION = "2026.12.13"
+common.VERSION = "2027.1.0"
 server.device_identifier = lambda: "parlorcade-demo-tv"
 
 # Installed on the pretend TV, last played first: file name, hours, days ago.
