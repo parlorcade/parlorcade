@@ -1,10 +1,10 @@
 # Copyright (C) 2026 Parlorcade contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Starting games, noticing when they end and why, what's being played, play time and trailers."""
-import json, os, re, threading, time
+import json, os, re, signal, threading, time
 import urllib.parse, urllib.request
 
-from . import achievements, common, conflicts, installs, netplay, saves
+from . import achievements, common, conflicts, installs, launching, netplay, saves
 
 
 def retroarch_started():
@@ -23,7 +23,7 @@ def retroarch_proc():
                 stat = f.read()
         except OSError:
             continue
-        if "(retroarch.bin)" not in stat:
+        if "(retroarch)" not in stat and "(retroarch.bin)" not in stat:  # .bin: opened under an older Parlorcade
             continue
         ticks = int(stat.rsplit(")", 1)[1].split()[19])
         with open("/proc/stat") as f:
@@ -33,6 +33,8 @@ def retroarch_proc():
                 argv = f.read().decode("utf-8", "replace").split("\0")
         except OSError:
             argv = []
+        if argv[:2] == ["/bin/sh", launching.PROGRAM]:
+            continue  # not RetroArch yet: the script that's about to run it
         return btime + ticks / os.sysconf("SC_CLK_TCK"), [a for a in argv if a], int(pid)
     return None
 
@@ -275,33 +277,36 @@ def now_playing_loop():
 
 
 def launch_game(path, core, net=None, ask=False):
-    """ask: raise conflicts.Undecided if the owner has to choose a save first."""
-    import subprocess
+    """net: more arguments for RetroArch. ask: raise conflicts.Undecided if the
+    owner has to choose a save first."""
     game = os.path.splitext(os.path.basename(path))[0]
-    # A running RetroArch ignores new launch params, so ask it to quit first
-    # (SIGTERM lets it write save RAM), then start it on the game.
+    # webOS only brings a RetroArch that's open to the front, so ask it to quit
+    # first (SIGTERM lets it write save RAM), then start it on the game.
     for _ in range(10):
         if not retroarch_started():
             break
-        subprocess.run(["killall", "-TERM", "retroarch.bin"], stdin=subprocess.DEVNULL,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            os.kill(retroarch_proc()[2], signal.SIGTERM)
+        except (ProcessLookupError, TypeError):  # it just closed
+            pass
         time.sleep(0.5)
     if not retroarch_started():
         achievements.read_unlocks()  # the last game's, before its log is replaced
         if saves.fetch_saves(game) and ask and (q := conflicts.questions(game, os.path.basename(core))):
             raise conflicts.Undecided(q[0])
-    launch = {"rom": path, "core": core}
-    if net:
-        launch.update(net)
-    params = json.dumps({"id": "com.retroarch.webos", "params": launch})
-    r = subprocess.run(["luna-send", "-n", "1", "luna://com.webos.applicationManager/launch",
-                        params], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                       timeout=20)
-    ok = '"returnValue":true' in r.stdout.replace(" ", "")
-    if ok:
-        LAUNCH_ERROR["error"] = None
-        watch_return(game)
-    return ok
+    core = os.path.join(common.RA, "cores", os.path.basename(core))
+    if not os.path.isfile(core):
+        raise RuntimeError("The emulator for this game isn't on the TV.")
+    with common.as_retroarch():
+        if os.path.exists(common.RA_LOG):  # its own log of this launch says why a game didn't start
+            os.remove(common.RA_LOG)
+    if not launching.start((net or []) + ["-v", "--log-file=" + common.RA_LOG, "-L", core, path]):
+        netplay._net_started["at"] = 0
+        netplay.netplay_restore()
+        raise RuntimeError(didnt_open())
+    LAUNCH_ERROR["error"] = None
+    watch_return(game)
+    return True
 
 
 _return_watch = threading.Lock()

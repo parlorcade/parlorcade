@@ -71,7 +71,7 @@ From your own RomM server, and nowhere else. Parlorcade includes no games or BIO
 webOS keeps apps out of each other's files. Parlorcade has to put games, emulators and settings where RetroArch can use them, show it the games on your USB drive, and keep running in the background.
 
 **What does it change in RetroArch?**
-It puts a small launcher in front of RetroArch, because RetroArch on webOS doesn't open the game it's given. It also turns on Cloud Sync with your RomM and changes how a game is closed and how the menu opens. This happens when you choose **Connect RetroArch** in setup, and not before. Your own settings are kept, and RetroArch gets them and its own launcher back when you remove Parlorcade.
+Its settings: Parlorcade turns on Cloud Sync with your RomM, and changes how a game is closed and how the menu opens. This happens when you choose **Connect RetroArch** in setup, and not before. Your own settings are kept, and RetroArch gets them back when you remove Parlorcade. If you keep emulators, BIOS files or artwork on a USB drive, their folders in RetroArch become links to it. RetroArch's program is never changed. [How it works](docs/how-it-works.md#playing) explains how games are started.
 
 **How is the background service protected?**
 It only listens on the TV itself, needs a key that web pages can't read, and refuses requests addressed to any other name. [Security](SECURITY.md) has the details and the limits.

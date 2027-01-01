@@ -41,8 +41,8 @@ PORT = free_port()
 os.environ.update(PARLORCADE_HOME=HOME, PARLORCADE_APP_DIR=APPS, PARLORCADE_PREVIEW="1",
                   PARLORCADE_RELAY_PORT=str(PORT), PARLORCADE_GAMES=os.path.join(HOME, "roms"))
 sys.path.insert(0, SERVICE)
-from parts import (achievements, appapi, aside, common, conflicts, drives, emulators, firmware, installs, leftout, netplay, playing, relay,
-                   removal, retroarch, saves, screensaver, server, setup)  # noqa: E402
+from parts import (achievements, appapi, aside, common, conflicts, drives, emulators, firmware, installs, launching, leftout, netplay, playing, relay,
+                   removal, retroarch, saves, server, setup)  # noqa: E402
 leftout.fill()  # some tests have a server of their own
 common.log = lambda msg: None  # keep test output quiet
 installs.print = lambda *a: None
@@ -110,18 +110,6 @@ class Lan(unittest.TestCase):
         self.assertEqual(netplay.without_doubles([same, other], [lan]), [other])
 
 
-class Screensaver(unittest.TestCase):
-    def test_reply(self):
-        ask = '{ "returnValue": true, "timestamp": "123", "state": "Active", "instantBoot": "on" }'
-        no = screensaver.saver_reply(ask, lambda: "com.retroarch.webos")
-        self.assertEqual((no["ack"], no["timestamp"]), (False, "123"))
-        self.assertTrue(screensaver.saver_reply(ask, lambda: "youtube.leanback.v4")["ack"])
-
-    def test_not_a_request(self):
-        for line in ('{"returnValue":true,"subscribed":true}', "", "nonsense", "[]"):
-            self.assertIsNone(screensaver.saver_reply(line, lambda: "com.retroarch.webos"))
-
-
 class Parts(unittest.TestCase):
     """The service's files call each other by name, which Python only checks
     when it gets there. So check every one of those calls."""
@@ -154,24 +142,20 @@ class Parts(unittest.TestCase):
         self.assertIn("parlorcade.py serve", r.stderr)
 
 
-class SaverPermission(unittest.TestCase):
-    def test_grant_and_revoke(self):
-        old, scans = (screensaver.LUNA_DIR, screensaver.rescan_permissions, time.sleep), []
+class OlderVersions(unittest.TestCase):
+    def test_the_screensaver_helper_goes(self):
+        kept = removal.LUNA_DIR
+        self.addCleanup(setattr, removal, "LUNA_DIR", kept)
         with tempfile.TemporaryDirectory() as d:
-            screensaver.LUNA_DIR, screensaver.rescan_permissions, time.sleep = d, lambda: scans.append(1), lambda s: None
-            try:
-                screensaver.grant_saver()
-                screensaver.grant_saver()  # nothing new: no second scan
-                self.assertEqual(len(scans), 1)
-                role, client, manifest = (load(p) for p in screensaver.saver_files())
-                self.assertEqual(role["exeName"], screensaver.SAVER_EXE)
-                self.assertNotIn("*", json.dumps([role, client]))
-                self.assertEqual({tuple(v) for v in client.values()}, {("public",)})
-                self.assertTrue(all(os.path.exists(p) for p in manifest["roleFiles"] + manifest["clientPermissionFiles"]))
-                screensaver.revoke_saver()
-                self.assertFalse(os.path.exists(screensaver.SAVER_EXE) or any(fs for _, _, fs in os.walk(d)))
-            finally:
-                screensaver.LUNA_DIR, screensaver.rescan_permissions, time.sleep = old
+            removal.LUNA_DIR = d
+            ours = [f"{d}/{n}.d/io.github.parlorcade.saver.json" for n in ("roles", "manifests", "client-permissions")]
+            for p in ours + [d + "/roles.d/other.json", common.BASE + "/parlorcade-saver"]:
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                write(p, "{}")
+            for _ in range(2):  # the second time there's nothing to do
+                removal.old_saver()
+                self.assertFalse(any(map(os.path.exists, ours + [common.BASE + "/parlorcade-saver"])))
+            self.assertTrue(os.path.exists(d + "/roles.d/other.json"))
 
     def test_started_without_a_path(self):
         import subprocess  # as at boot: Python can't tell where it is
@@ -179,17 +163,6 @@ class SaverPermission(unittest.TestCase):
         r = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, cwd=HOME)
         if sys.platform == "linux":
             self.assertTrue(os.path.isfile(r.stdout.strip()), r.stdout + r.stderr)
-
-    def test_falls_back_to_plain_python(self):
-        import subprocess
-        ran, old = [], (subprocess.run, screensaver.SAVER_EXE)
-        try:
-            screensaver.SAVER_EXE = "/bin/sh"  # any program that exists
-            subprocess.run = lambda a, **k: ran.append(a[0]) or subprocess.CompletedProcess(a, int(a[0] == "/bin/sh"), "", "no")
-            self.assertTrue(screensaver.saver_works())
-            self.assertEqual(ran, ["/bin/sh", common.python_exe()])
-        finally:
-            subprocess.run, screensaver.SAVER_EXE = old
 
 
 class Emulators(unittest.TestCase):
@@ -214,51 +187,6 @@ class Emulators(unittest.TestCase):
             finally:
                 common.RA, firmware.ADDED, urllib.request.urlopen, common.PREVIEW = old
         self.assertTrue(all(u.startswith("https://") for u in asked))
-
-
-class Gamepads(unittest.TestCase):
-    TEXT = ('N: Name="PS5 Controller"\nH: Handlers=js6 event17 \nB: KEY=7fdb0000 0 0 0 0 0 0 0 0 0\n\n'
-            'N: Name="PS5 Controller Motion Sensors"\nH: Handlers=event18 \nB: ABS=3f\n\n'
-            'N: Name="LGE M-RCU - Builtin [0]"\nH: Handlers=kbd js0 event7 \nB: KEY=7f0000 0 0 0 0 0 0 0 0 0\n\n'
-            'N: Name="IoT keypad"\nH: Handlers=kbd event14 \nB: KEY=' + "ffffffff " * 24 + "\n")
-
-    def test_finds_only_gamepads(self):
-        self.assertEqual(screensaver.pads_in(self.TEXT, 32), ["event17"])
-
-    def test_what_counts(self):
-        rest, span = {}, lambda c: 65535
-        self.assertTrue(screensaver.stirred(1, 0x130, 1, rest, span))
-        self.assertFalse(screensaver.stirred(1, 0x130, 0, rest, span))  # let go
-        self.assertTrue(screensaver.stirred(3, 0x10, -1, rest, span))
-        moved = [screensaver.stirred(3, 0, v, rest, span) for v in (100, -900, 1200, 30000, 29000, 0)]
-        self.assertEqual(moved, [False, False, False, True, False, True])
-
-    def test_idle(self):
-        clock, bits = [0], struct.calcsize("l") * 8
-        with tempfile.TemporaryDirectory() as d:
-            os.mkfifo(d + "/event17")
-            with open(d + "/devices", "w") as f:
-                f.write(self.TEXT.replace("7fdb0000 0 0 0 0 0 0 0 0 0", format(1 << 0x130 % bits, "x") + " 0" * (0x130 // bits)))
-            p = screensaver.Pads(d + "/devices", d, lambda: clock[0])
-            clock[0] = 9999
-            self.assertFalse(p.idle())  # no gamepad seen: never
-            p.scan()
-            clock[0] += screensaver.IDLE - 1
-            self.assertFalse(p.idle())
-            clock[0] += 1
-            self.assertTrue(p.idle())
-            fd = os.open(d + "/event17", os.O_RDWR | os.O_NONBLOCK)
-            os.write(fd, struct.pack("llHHi", 0, 0, 1, 0x130, 1))
-            self.assertTrue(p.read())
-            self.assertFalse(p.idle())
-            self.assertFalse(p.read())
-            os.close(fd)
-            for f, _ in p.open.values():
-                os.close(f)
-
-    def test_reply_when_idle(self):
-        ask = '{"timestamp": "1"}'
-        self.assertTrue(screensaver.saver_reply(ask, lambda: "com.retroarch.webos", lambda: True)["ack"])
 
 
 class Report(unittest.TestCase):
@@ -1707,13 +1635,83 @@ class Pages(unittest.TestCase):
             self.assertEqual(code, 200, (p, out))
 
 
+class Launching(unittest.TestCase):
+    """RetroArch is opened on a game by a script that's only over its program for that one launch."""
+    def setUp(self):
+        self.app = os.path.join(tempfile.mkdtemp(dir=HOME), "it's $HOME")
+        os.makedirs(self.app + "/.config")
+        self.calls, self.over = [], False
+        for o, k, v in ((common, "APP", self.app), (launching, "PROGRAM", self.app + "/retroarch"), (launching, "SCRIPT", self.app + "/start-game.sh"),
+                        (launching, "OPENS_WITHIN", 0.2), (launching, "ready_jail", lambda: self.calls.append("jail")),
+                        (launching, "ours_over", lambda: self.over), (launching, "script_runs", lambda: self.over),
+                        (drives, "mount_cmd", self.mount), (common, "luna", self.luna)):
+            self.addCleanup(setattr, o, k, getattr(o, k))
+            setattr(o, k, v)
+        self.answer = {"returnValue": True}
+
+    def mount(self, *cmd):
+        self.over = cmd[0] == "mount"
+        self.calls.append(cmd[0])
+
+    def luna(self, uri, body):
+        self.calls.append(uri.rsplit("/", 1)[1])
+        return self.answer if uri.endswith("/launch") else {}
+
+    def program(self, text):
+        write(launching.PROGRAM, text)
+        os.chmod(launching.PROGRAM, 0o755)
+
+    def test_the_script(self):
+        args = ["-L", "/c/x.so", """/roms/It's a "game" $(rm -rf x) `y` & more; 100% \\.nes"""]
+        self.program(launching.script(args))  # as it is while the mount is there
+        p = subprocess.Popen(["/bin/sh", launching.PROGRAM, '{"nid":"com.retroarch.webos"}'], stdout=subprocess.PIPE, text=True)
+        time.sleep(0.4)
+        self.assertIsNone(p.poll())  # it waits
+        real = launching.PROGRAM + ".new"
+        write(real, '#!/bin/sh\nprintf "%s\\n" "$0" "$@"\n')
+        os.chmod(real, 0o755)
+        os.replace(real, launching.PROGRAM)
+        self.assertEqual(p.communicate(timeout=5)[0].splitlines(), [launching.PROGRAM] + args)
+
+    def test_the_mount_is_only_there_for_the_launch(self):
+        self.program("\x7fELF")
+        self.assertTrue(launching.start(["x"]))
+        self.assertEqual(self.calls, ["jail", "running", "mount", "launch", "umount"])
+        self.answer = {}
+        self.assertFalse(launching.start(["x"]))
+        self.answer = {"returnValue": True}
+        launching.script_runs = lambda: False
+        self.assertFalse(launching.start(["x"]))
+        self.assertEqual((self.over, self.calls[-1], read(launching.PROGRAM)), (False, "umount", "\x7fELF"))
+        common.luna = lambda *a: (_ for _ in ()).throw(OSError("bus"))
+        self.over = True  # left by a service that was cut off
+        with self.assertRaises(OSError):
+            launching.start(["x"])
+        self.assertFalse(self.over)
+
+    def test_the_launcher_of_before(self):
+        kept = launching.PROGRAM + ".bin"
+        for now, after in (("#!/bin/sh\n# Copyright (C) 2026 Parlorcade contributors\n", "\x7fELF old"),
+                           ("\x7fELF new", "\x7fELF new"),  # RetroArch was updated
+                           (None, "\x7fELF old"),            # the power went between two steps
+                           ("#!/bin/sh\n# someone else's\n", None)):
+            for p in (kept, launching.PROGRAM):
+                if os.path.exists(p):
+                    os.remove(p)
+            write(kept, "\x7fELF old")
+            if now:
+                self.program(now)
+            launching.own_program()
+            self.assertEqual((read(launching.PROGRAM), os.path.exists(kept)), (after or now, after is None))
+
+
 class NowPlaying(unittest.TestCase):
     """Which game RetroArch is running, however it was started."""
     def setUp(self):
         d = tempfile.mkdtemp(dir=HOME)
         self.argv, self.maps, self.started = [], "", 1000
         for o, k, v in ((playing, "HISTORY", d + "/history.lpl"), (installs, "TRACKED", d + "/installed.json"),
-                        (playing, "retroarch_proc", lambda: (self.started, ["retroarch.bin"] + self.argv, 5)),
+                        (playing, "retroarch_proc", lambda: (self.started, ["/x/retroarch"] + self.argv, 5)),
                         (common, "read_text", lambda p: self.maps if p == "/proc/5/maps" else "")):
             self.addCleanup(setattr, o, k, getattr(o, k))
             setattr(o, k, v)
@@ -1764,7 +1762,7 @@ class SetAside(unittest.TestCase):
                         (playing, "PLAY", os.path.join(base, "play.json")), (playing, "retroarch_started", lambda: self.running),
                         (achievements, "CHEEVOS", os.path.join(base, "cheevos.json")),
                         (achievements, "SIGNINS", os.path.join(base, "signins.json")),
-                        (common, "RA_CFG", os.path.join(self.ra, "retroarch.cfg")), (retroarch, "UNDO", os.path.join(base, "undo.json")),
+                        (common, "RA_CFG", os.path.join(self.ra, "retroarch.cfg")),
                         (retroarch, "CFG_BEFORE", os.path.join(base, "retroarch.cfg.before-parlorcade")),
                         (saves, "MANIFEST", os.path.join(self.ra, "downloads", "manifest.local"))):
             self.addCleanup(setattr, o, k, getattr(o, k))
@@ -2829,16 +2827,27 @@ class Stash(unittest.TestCase):
         self.assertEqual(read(os.path.join(ra, "saves/S/Game.srm")), "old")
 
     def test_the_fetch_comes_before_the_start(self):
-        import subprocess
-        order, run = [], subprocess.run
+        order = []
         for o, k, v in ((saves, "fetch_saves", order.append), (playing, "retroarch_started", lambda: None),
                         (playing, "watch_return", lambda g: None), (achievements, "read_unlocks", lambda: None)):
             self.addCleanup(setattr, o, k, getattr(o, k))
             setattr(o, k, v)
-        self.addCleanup(setattr, subprocess, "run", run)
-        subprocess.run = lambda a, **k: order.append(a[0]) or types.SimpleNamespace(stdout='{"returnValue": true}')
-        self.assertTrue(playing.launch_game("/roms/Game (USA).sfc", "/cores/x.so"))
-        self.assertEqual(order, ["Game (USA)", "luna-send"])
+        ra = tempfile.mkdtemp(dir=HOME)
+        for o, k, v in ((common, "RA", ra), (common, "RA_LOG", ra + "/log"), (launching, "start", order.append)):
+            self.addCleanup(setattr, o, k, getattr(o, k))
+            setattr(o, k, v)
+        with self.assertRaisesRegex(RuntimeError, "emulator"):
+            playing.launch_game("/roms/Game (USA).sfc", "../x.so")
+        os.mkdir(ra + "/cores")
+        write(ra + "/cores/x.so", "")
+        write(ra + "/log", "the last game's")
+        order.clear()
+        with self.assertRaisesRegex(RuntimeError, "didn't open"):  # append() gives back None
+            playing.launch_game("/roms/Game (USA).sfc", "x.so", ["-H"])
+        self.assertEqual(order, ["Game (USA)", ["-H", "-v", f"--log-file={ra}/log", "-L", ra + "/cores/x.so", "/roms/Game (USA).sfc"]])
+        self.assertFalse(os.path.exists(ra + "/log"))
+        launching.start = lambda args: True
+        self.assertTrue(playing.launch_game("/roms/Game (USA).sfc", "x.so"))
 
     def test_a_save_that_also_changed_elsewhere_is_left_to_retroarch(self):
         ra = self.tv()
@@ -3079,7 +3088,7 @@ class Stash(unittest.TestCase):
     def test_connecting_forgets_a_sync_with_somewhere_else(self):
         self.tv()
         self.in_setup({"retroarch_connected": True})
-        for k, v in (("UNDO", os.path.join(common.BASE, "undo")), ("CFG_BEFORE", os.path.join(common.BASE, "before"))):
+        for k, v in (("CFG_BEFORE", os.path.join(common.BASE, "before")),):
             self.addCleanup(setattr, retroarch, k, getattr(retroarch, k))
             setattr(retroarch, k, v)
         ours = read(common.RA_CFG)
@@ -3431,12 +3440,12 @@ class Stash(unittest.TestCase):
         self.assertIn("Close RetroArch", conflicts.answer(q["id"], "tv"))
 
     def test_the_question_comes_before_the_game(self):
-        import subprocess
-        self.differing()
+        os.makedirs(self.differing() + "/cores")
+        write(common.RA + "/cores/x.so", "")
         self.history()
         started = []
         for o, k, v in ((playing, "watch_return", lambda g: None), (achievements, "read_unlocks", lambda: None),
-                        (subprocess, "run", lambda a, **k: started.append(a[0]) or types.SimpleNamespace(stdout='{"returnValue": true}'))):
+                        (launching, "start", lambda args: started.append(args) or True)):
             self.addCleanup(setattr, o, k, getattr(o, k))
             setattr(o, k, v)
         go = lambda name, **k: playing.launch_game(f"/roms/{name}.sfc", "/cores/x.so", **k)
@@ -3558,7 +3567,7 @@ class SystemTest(unittest.TestCase):
     def test_not_counted_as_playing(self):
         old = playing.retroarch_proc
         try:
-            playing.retroarch_proc = lambda: (time.time(), ["retroarch.bin", "--max-frames=1800", "-L", "x.so", "/roms/a.nes"], 1)
+            playing.retroarch_proc = lambda: (time.time(), ["retroarch", "--max-frames=1800", "-L", "x.so", "/roms/a.nes"], 1)
             self.assertIsNone(playing.playing_rom())
         finally:
             playing.retroarch_proc = old

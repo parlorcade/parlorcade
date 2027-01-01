@@ -3,7 +3,7 @@
 """What setup and This TV show, and the report on a TV."""
 import os, re
 
-from . import (achievements, aside, common, conflicts, drives, emulators, installs, playing, retroarch, screensaver,
+from . import (achievements, aside, common, conflicts, drives, emulators, installs, playing, retroarch,
                server)
 
 
@@ -84,9 +84,8 @@ def tv_report():
     wanted, missing = info["cores"]["wanted"], len(info["cores"]["missing"])
     checks = [["Paired", bool(common.load_state().get("access_token"))],
               ["Starts with the TV", os.access("/var/lib/webosbrew/init.d/60-parlorcade", os.X_OK)],
-              ["RetroArch set up", ra["wrapper"]],
+              ["RetroArch set up", ra["installed"] and common.connected()],
               ["Emulators", f"{wanted - missing} of {wanted}", not missing],
-              ["Screensaver control", screensaver.saver_works()],
               ["Games", f"{len(games)} {where}", "isn't plugged" not in where]]
     totals = playing.history()["totals"]
     played = sorted({g["playlist"] for g in games.values()

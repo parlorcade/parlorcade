@@ -52,7 +52,9 @@ If there are no saves to ask about, it's a fresh start. The record is also clear
 
 ## Playing
 
-**Play** starts RetroArch on the game with the right core. Once you choose **Connect RetroArch** in setup, and not before, Parlorcade replaces RetroArch's launcher with a small wrapper (`service/retroarch-wrapper.sh`; the real program is kept as `retroarch.bin`) so a game can be started directly. If a RetroArch update puts its own launcher back, the service puts the wrapper back.
+**Play** starts RetroArch on the game with the right core. webOS can open RetroArch, but RetroArch on webOS ignores which game it's asked to open. So for that one launch, the service lays a small script over RetroArch's program: a bind mount inside RetroArch's sandbox, so nothing in RetroArch's own folder changes. webOS opens RetroArch the usual way and starts the script instead. The service takes the mount away at once, and the script then runs RetroArch's own program with the core and the game. A restart of the TV clears the mount, and so does the service when it starts, if a launch was ever cut off halfway. The code is in `service/parts/launching.py`.
+
+Opening RetroArch from the TV's home screen starts it as always. Up to 2026.12.13 Parlorcade replaced RetroArch's program with a launcher of its own and kept the real one as `retroarch.bin`. Newer versions put it back by themselves once RetroArch is closed.
 
 When RetroArch closes after a Play, the service reopens Parlorcade, unless something else is on screen by then. Parlorcade also sets RetroArch so **Close Content** quits straight back, and so **Select + Start** on a controller opens RetroArch's menu during a game.
 
@@ -85,11 +87,9 @@ Handheld systems with their own network play menu (muOS's Network Play, for one)
 
 ## Screensaver
 
-The TV starts its screensaver when the remote hasn't been used for a while, and doesn't count gamepad buttons pressed in a RetroArch game. When that happens depends on the TV and its settings. webOS asks registered programs first, so while RetroArch runs a small helper registers and says no, as long as RetroArch is the app on screen. Once no gamepad has been touched for five minutes the helper says yes instead, so a paused game doesn't stay on screen for hours, and pressing a button brings RetroArch back. It keeps saying no during online play, when someone else may be playing, and when it can't see a gamepad.
+The TV starts its screensaver when the remote hasn't been used for a while, and doesn't count gamepad buttons pressed in a RetroArch game. webOS asks running apps first, though, and RetroArch says no for as long as it's open. Parlorcade does nothing here.
 
-RetroArch can hold the screensaver off by itself, but not under Parlorcade: webOS knows it by the name of its program file, which Parlorcade's launcher has taken (see **Play** above), so its requests are turned down. That is left as it is on purpose. RetroArch 1.22.2 would refuse for as long as a game is open, paused or not, and one refusal is enough, so a paused game would stay on screen, which is bad for OLED TVs.
-
-webOS only takes answers from programs it knows. So the service keeps a small program of its own, `parlorcade-saver` (a copy of the TV's Python starter), and a permission in `/var/luna-service2-dev` that lets only that program talk to the screensaver's service. Removing Parlorcade takes both away. **This TV → Report this TV** tries it and shows the result as "Screensaver control".
+RetroArch 1.22.2 also says no while a game is paused, and when it's left open behind another app. A paused game therefore stays on screen until you close it or the TV turns itself off. On an OLED TV, close the game or turn the TV off when you take a longer break.
 
 ## Home Assistant
 
@@ -144,15 +144,15 @@ The service posts JSON when a game starts and stops, and repeats it every five m
 
 Nothing is ticked to begin with. A BIOS file or emulator that RetroArch already had isn't offered, because the service keeps a list of the ones it added (`added.json`). Saves are always kept.
 
-Whatever you choose, the service stops and no longer starts with the TV, the TV is removed from the devices of every RomM server it was paired with and signed out of RetroAchievements, and RetroArch gets its own launcher and settings back. A setting you've changed yourself since then stays as you set it. If you never chose **Connect RetroArch**, there's nothing to put back, and RetroArch isn't touched. The last button uninstalls the app; its icon can take a few moments to disappear from the launcher.
+Whatever you choose, the service stops and no longer starts with the TV, the TV is removed from the devices of every RomM server it was paired with and signed out of RetroAchievements, and RetroArch gets its settings back. A setting you've changed yourself since then stays as you set it. If you never chose **Connect RetroArch**, there's nothing to put back, and RetroArch isn't touched. The last button uninstalls the app; its icon can take a few moments to disappear from the launcher.
 
 Games you keep on a USB drive stay there, but RetroArch most likely can't open them any more: on the TVs tried, webOS doesn't let it see what's on a USB drive, and Parlorcade was what made its folder there visible. Games kept inside the TV still open from RetroArch.
 
 Emulators, BIOS files and artwork kept on the drive are moved back inside the TV. If they don't fit, or the drive isn't plugged in, they stay on the drive and RetroArch starts with none; it can download emulators again itself.
 
-**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for two minutes, then stops for good and puts RetroArch back. (webOS ends the starter at once, but the service runs apart from it.) Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. If a game is open, it waits until RetroArch is closed.
+**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for ten seconds, then stops for good and puts RetroArch back. (webOS ends the starter at once, but the service runs apart from it.) Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. Moving them can take a few minutes, and RetroArch's settings are put back before that. If a game is open, it waits until RetroArch is closed.
 
-If the TV restarts before that, nothing of Parlorcade's runs any more. RetroArch's launcher then does it the next time you open RetroArch: it sees that Parlorcade is gone, and puts back RetroArch's settings and its own launcher. If something can't be put back, it's tried again the next time. Emulators, BIOS files and artwork kept on a USB drive stay on the drive, and RetroArch starts with none.
+If the TV restarts before that, nothing of Parlorcade's runs any more, and RetroArch keeps the settings Parlorcade gave it. It still opens and plays games kept inside the TV, but its Cloud Sync fails, because it looks for the service. If you kept emulators, BIOS files and artwork on a USB drive, RetroArch can't reach them, or download others in their place. To put it all back, install Parlorcade again and use **This TV → Remove Parlorcade**.
 
 To have RetroArch put back at once, run this as root before uninstalling:
 
@@ -160,4 +160,4 @@ To have RetroArch put back at once, run this as root before uninstalling:
 sh /media/developer/apps/usr/palm/applications/io.github.parlorcade.webos/service/uninstall.sh
 ```
 
-What stays behind does nothing by itself: `/var/lib/parlorcade`, which only root can read and which still holds the TV's sign-in to RomM, and, after such a restart, up to six small files with `parlorcade` in their names under `/var/luna-service2-dev` (permissions for the starter and the screensaver), the broken link `/var/lib/webosbrew/init.d/60-parlorcade` and the log `/var/lib/webosbrew/parlorcade-boot.log`. To sign the TV out, delete it from your devices in RomM. These can be deleted by hand, as can `/media/developer/parlorcade` and `parlorcade` on the drive, which hold games.
+What stays behind does nothing by itself: `/var/lib/parlorcade`, which only root can read and which still holds the TV's sign-in to RomM, and, after such a restart, up to three small files with `parlorcade` in their names under `/var/luna-service2-dev` (permissions for the starter), the broken link `/var/lib/webosbrew/init.d/60-parlorcade` and the log `/var/lib/webosbrew/parlorcade-boot.log`. To sign the TV out, delete it from your devices in RomM. These can be deleted by hand, as can `/media/developer/parlorcade` and `parlorcade` on the drive, which hold games.

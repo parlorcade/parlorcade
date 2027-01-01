@@ -3,20 +3,22 @@
 """Remove Parlorcade, and noticing that the app was uninstalled."""
 import json, os, sys, time
 
-from . import (aside, common, drives, emulators, firmware, installs, netplay, playing, retroarch,
-               screensaver, server)
+from . import (aside, common, drives, emulators, firmware, installs, launching, netplay, playing,
+               retroarch, server)
 
 # From the app (This TV > Remove Parlorcade), which asks what else to delete,
 # or by itself when the app has been uninstalled for a while. Both stop the
 # service for good, take its boot hook out and put RetroArch back as it was.
 # webOS runs nothing of ours during an uninstall, so nobody was asked then:
 # that way deletes no files and keeps the settings for a reinstall. If the TV
-# restarts first, nothing of ours runs any more, and RetroArch's launcher puts
-# RetroArch back the next time it's opened (retroarch-wrapper.sh).
+# restarts first, nothing of ours runs any more, and RetroArch keeps the
+# settings until Parlorcade is installed again. Its program is never changed.
 
 BOOT_HOOK = "/var/lib/webosbrew/init.d/60-parlorcade"  # a link into the app's folder
 BOOT_LOG = "/var/lib/webosbrew/parlorcade-boot.log"
-GONE_AFTER = int(os.environ.get("PARLORCADE_GONE_AFTER", "120"))  # an update takes the app away for a moment
+LUNA_DIR = "/var/luna-service2-dev"  # where webOS looks for installed apps' permissions
+GONE_AFTER = int(os.environ.get("PARLORCADE_GONE_AFTER", "10"))  # seconds. Not long, as a restart before the cleanup would leave RetroArch
+                                                            # with our settings. An update swaps the folder in one go (webOS 11)
 REMOVE_JOB = {"running": False, "finished": False, "step": None, "done": 0, "total": 0, "notes": []}
 _removal = {"seen": False, "gone": None}
 
@@ -211,10 +213,10 @@ def restore_ra_settings():
     netplay._net_started["at"] = 0
     netplay.netplay_restore()
     want = retroarch.ra_settings_want()
-    if not os.path.exists(common.RA_CFG) or not (os.path.exists(retroarch.UNDO) or os.path.exists(retroarch.CFG_BEFORE)):
+    have = retroarch.cfg_read(set(want))
+    if have.get("webdav_username") != f'"{common.RELAY_USER}"' and not os.path.exists(retroarch.CFG_BEFORE):
         return  # no settings, or never changed by us
     before = retroarch.settings_before(want)
-    have = retroarch.cfg_read(set(want))
     # RetroArch may swap the token for a newer one: signed in as ours is ours.
     signed_in = "cheevos_username" in want and have.get("cheevos_username") == f'"{want["cheevos_username"]}"'
     undo = {k for k, v in want.items() if have.get(k) == f'"{retroarch.cfg_value(v)}"' or (signed_in and k.startswith("cheevos_"))}
@@ -237,19 +239,33 @@ def restore_ra_settings():
         pass
 
 
-def restore_launcher():
-    main, real = os.path.join(common.APP, "retroarch"), os.path.join(common.APP, "retroarch.bin")
+def tidy_retroarch():
+    launching.uncover()
+    launching.own_program()
     with common.as_retroarch(common.APP):
-        if os.path.exists(real):
-            with open(main, "rb") as f:
-                elf = f.read(4) == b"\x7fELF"
-            if elf:  # RetroArch was just updated: its own launcher is back already
-                os.remove(real)
-            else:
-                os.replace(real, main)
-        for p in (os.path.join(common.APP, ".config", "parlorcade-launch.log"), retroarch.UNDO, common.RA_LOG, netplay.NET_CFG):
+        for p in (common.RA_LOG, netplay.NET_CFG):
             if os.path.exists(p):
                 os.remove(p)
+
+
+def old_saver():
+    """Up to 2026.12.13 a helper answered webOS's screensaver during games, with
+    a program and a permission of its own. RetroArch does that itself now
+    (launching.py), so take them away."""
+    import subprocess
+    n = "io.github.parlorcade.saver.json"
+    gone = [p for p in (os.path.join(LUNA_DIR, d, n) for d in ("manifests.d", "client-permissions.d", "roles.d"))
+            if os.path.exists(p)]
+    for p in gone + [os.path.join(common.BASE, "parlorcade-saver")]:
+        if os.path.exists(p):
+            os.remove(p)
+    for how in ("scan-services", "scan-volatile-dirs") if gone else ():  # have webOS read its permissions again
+        try:
+            if subprocess.run(["ls-control", how], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=20).returncode == 0:
+                break
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
 
 def unbind_jail():
@@ -317,15 +333,16 @@ def remove_parlorcade(games=False, bios=False, cores=False, ask=True):
     if cores:
         step("Deleting emulators", delete_added, "cores")
     if common.took_over():
+        # The quick part first: the TV can be restarted at any time.
+        step("Restoring RetroArch's settings", restore_ra_settings)
+        step("Tidying up RetroArch's folder", tidy_retroarch)
         on_drive = common.load_config().get("tools_on_drive")
         step("Moving emulators, BIOS files and artwork back", tools_home)
         cfg = common.load_config()
         if on_drive and not ask and not cfg.get("tools_on_drive"):
             common.save_config(dict(cfg, tools_go_back=True))  # when the app is installed again
-        step("Restoring RetroArch's settings", restore_ra_settings)
-        step("Restoring RetroArch's launcher", restore_launcher)
         step("Letting go of the USB drive", unbind_jail)
-    step("Taking back the screensaver permission", screensaver.revoke_saver)
+    step("Tidying up after older versions", old_saver)
     if ask:
         step("Signing out of RomM", server.unpair)
     step("Stopping Parlorcade", remove_boot_hook)

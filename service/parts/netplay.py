@@ -335,16 +335,17 @@ def netplay_launch(rom_id, token, mode, room=None, password="", home=False, addr
     with common.as_retroarch(), common.fresh(NET_CFG) as f:
         for k, v in settings.items():
             f.write(f'{k} = "{retroarch.cfg_value(v)}"\n')
-    net = {"net": mode, "cfg": NET_CFG}
+    net = ["--appendconfig=" + NET_CFG]
+    if mode == "host":
+        net.append("-H")
     if mode == "join" and address:
-        net.update(net_host=address[0], net_port=str(address[1]))
+        net += ["-C", address[0], f"--port={address[1]}"]
     elif mode == "join":
         r = room["raw"]
         if r.get("host_method") == 3 and r.get("mitm_session"):
-            net.update(net_host=r["mitm_ip"], net_port=str(r["mitm_port"]),
-                       net_session=r["mitm_session"])
+            net += ["-C", str(r["mitm_ip"]), f"--port={r['mitm_port']}", f"--mitm-session={r['mitm_session']}"]
         else:
-            net.update(net_host=r["ip"], net_port=str(r["port"]))
+            net += ["-C", str(r["ip"]), f"--port={r['port']}"]
     common.log(f"netplay: {mode} {rom.get('name')}" + (f" with {room['host']}" if room else "")
                + (f" at {address[0]}:{address[1]}" if address else "")
                + (" on the home network" if home else ""))

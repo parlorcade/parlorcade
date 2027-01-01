@@ -39,7 +39,7 @@ def pretend():
     drives.usb_drives = lambda: [drive]
     drives.storage_mount = lambda cfg=None: drive["mount"]
     drives.internal_free = lambda: {"total": 5 * 10 ** 9, "free": 1200 * 10 ** 6}
-    retroarch.retroarch_status = lambda: {"installed": True, "wrapper": True, "version": "1.22.2", "job": dict(retroarch.RA_JOB)}
+    retroarch.retroarch_status = lambda: {"installed": True, "version": "1.22.2", "job": dict(retroarch.RA_JOB)}
     playing.retroarch_started = lambda: None
     route = appapi.app_route
 

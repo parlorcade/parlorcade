@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Parlorcade contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Parlorcade: stop the service for good and put RetroArch back as it was, the
-# way the service does by itself two minutes after the app is uninstalled.
+# way the service does by itself seconds after the app is uninstalled.
 # Games, BIOS files, emulators and settings stay; the app's own "Remove
 # Parlorcade" (under This TV) can delete those too. Saves are always kept.
 # Run as root.

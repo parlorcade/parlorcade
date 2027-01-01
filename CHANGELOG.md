@@ -4,6 +4,12 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **Parlorcade no longer changes RetroArch's program.** To start games, it used to put a launcher of its own in the program's place, and put it back after every RetroArch update. Now a small script is laid over it for the moment a game is started, and nothing in RetroArch's folder is replaced. RetroArch's own program comes back by itself after the update.
+- **RetroArch now keeps the screensaver off itself, as it does without Parlorcade.** That includes paused games: before, the screensaver could start once no controller had been touched for five minutes. On an OLED TV, close the game when you take a longer break. Parlorcade's own screensaver helper, and the permission it needed from webOS, are gone and are removed from your TV by the update.
+- **Going to the home screen and back no longer loses the game on webOS 8.** Choosing RetroArch there used to open it again without the game.
+- **Uninstalling Parlorcade in the Homebrew Channel puts RetroArch's settings back within seconds,** instead of after two minutes, or once RetroArch is closed if it's open. If the TV restarts before that, RetroArch's settings no longer come back by themselves. Install Parlorcade again and use **Remove Parlorcade**.
+- **Setup no longer suggests where emulators, BIOS files and artwork should go.** It used to mark the TV's own storage as suggested whenever they fit there. Now it shows the free space in both places and leaves the choice to you. If they don't fit on the TV but do on the drive, a new setup offers only the drive.
+
 ## 2026.12.13
 
 - **Parlorcade's starter is protected again after the TV restarts.** In developer mode, webOS makes the files of every homebrew app writable by all programs on the TV each time it starts. Parlorcade already took that back for its own folder, but not for the small part that starts it.

@@ -17,15 +17,13 @@ if sys.argv[1:] == ["serve"]:
     # open, webOS would think that service still runs once it's gone.
     os.closerange(3, 1024)
 
-from parts import main, netplay, removal, screensaver  # noqa: E402
+from parts import main, netplay, removal  # noqa: E402
 
 # The code is in parts/, by subject. The TV runs this file, and it's also how
-# the service starts its two helpers (corename and the screensaver ones).
+# the service starts its helper (corename).
 COMMANDS = {
     "pair": main.cmd_pair, "serve": main.cmd_serve,
-    "corename": netplay.cmd_corename, "uninstall": removal.cmd_uninstall,
-    "screensaver": screensaver.cmd_screensaver,
-    "screensaver-check": lambda: screensaver.cmd_screensaver(check=True)}
+    "corename": netplay.cmd_corename, "uninstall": removal.cmd_uninstall}
 
 if __name__ == "__main__":
     COMMANDS.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: sys.exit(__doc__))()

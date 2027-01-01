@@ -46,7 +46,7 @@ json.dump(a, open(f"{d}/appinfo.json", "w"), indent=2)
 conf = {"version": v, "port": 8765, "appId": app_id}
 open(f"{d}/version.js", "w").write("window.PARLORCADE_BUILD = " + json.dumps(conf) + ";\n")
 PY
-(cd "$HERE/service" && cp parlorcade.py retroarch-wrapper.sh 60-parlorcade run.sh install.sh uninstall.sh "$STAGE/pkg/service/" &&
+(cd "$HERE/service" && cp parlorcade.py 60-parlorcade run.sh install.sh uninstall.sh "$STAGE/pkg/service/" &&
 	mkdir "$STAGE/pkg/service/parts" && cp parts/*.py "$STAGE/pkg/service/parts/")
 # The service on webOS's own bus is a folder, and an id, of its own.
 mkdir "$STAGE/lgservice"

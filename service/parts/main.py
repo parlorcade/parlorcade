@@ -3,8 +3,8 @@
 """The background service's main loop, and the commands for a terminal."""
 import os, sys, threading, time
 
-from . import (aside, common, drives, installs, netplay, playing, relay, removal, retroarch, saves,
-               screensaver, server)
+from . import (aside, common, drives, installs, launching, netplay, playing, relay, removal, retroarch, saves,
+               server)
 
 
 def cmd_pair():
@@ -60,8 +60,15 @@ def cmd_serve():
                 relay.publish_app_key()
             except OSError as e:
                 common.log(f"app key: {e}")
+    try:
+        launching.uncover()  # stopped halfway through starting a game
+    except OSError as e:
+        common.log(f"RetroArch's program: {e}")
+    try:
+        removal.old_saver()
+    except OSError as e:
+        common.log(f"the old screensaver helper: {e}")
     threading.Thread(target=playing.now_playing_loop, daemon=True).start()
-    threading.Thread(target=screensaver.screensaver_loop, daemon=True).start()
     threading.Thread(target=saves.saves_loop, daemon=True).start()
     netplay.netplay_restore()  # a netplay launch whose RetroArch exit we didn't see
     threading.Thread(target=netplay.core_names, daemon=True).start()  # warm the cache
@@ -69,7 +76,11 @@ def cmd_serve():
     while True:
         with common.WORK:
             common.rotate_log()
-            retroarch.heal()
+            try:
+                if common.connected() and not playing.retroarch_started():
+                    launching.own_program()
+            except (OSError, RuntimeError) as e:
+                common.log(f"RetroArch's program: {e}")
             try:
                 retroarch.ensure_ra_settings()
             except Exception as e:

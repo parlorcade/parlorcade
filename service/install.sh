@@ -82,7 +82,7 @@ if ! same_parts; then
 	changed=1
 fi
 put "$SRC/parlorcade.py" "$BASE/parlorcade.py" 755
-put "$SRC/retroarch-wrapper.sh" "$BASE/retroarch-wrapper.sh" 644
+rm -f "$BASE/retroarch-wrapper.sh"  # from 2026.12.13 and older
 put "$SRC/VERSION" "$BASE/VERSION" 644
 put "$SRC/APP_ID" "$BASE/APP_ID" 644
 # A link into the app's folder, not a copy: uninstalling the app must be
@@ -94,8 +94,8 @@ if [ "$(readlink "$INIT" 2>/dev/null)" != "$SRC/60-parlorcade" ]; then
 fi
 [ -f "$BASE/config.json" ] || printf '{}\n' > "$BASE/config.json"
 rm -f "$BASE/disabled"
-# The RetroArch launch wrapper and settings are put in place by the service
-# itself (and again after RetroArch updates), so RetroArch can come later.
+# RetroArch's settings are written by the service itself, so RetroArch can
+# come later.
 
 pid=$(cat "$BASE/service.lock" 2>/dev/null || true)
 running=0

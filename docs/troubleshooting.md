@@ -199,6 +199,6 @@ It holds no passwords, but it does show your server's address and game names. Re
 
 ## Removing Parlorcade
 
-Choose **This TV → Remove Parlorcade**, tick what else to delete, and uninstall the app with the last button. If you already uninstalled it in the Homebrew Channel, its background service puts RetroArch back and stops after about two minutes, or RetroArch's launcher does the next time you open it if the TV restarted first. Your games stay. To delete those as well, install Parlorcade again and remove it from inside the app.
+Choose **This TV → Remove Parlorcade**, tick what else to delete, and uninstall the app with the last button. If you already uninstalled it in the Homebrew Channel, its background service puts RetroArch's settings back and stops. That starts within seconds, or once RetroArch is closed if it was open, and takes a few minutes longer if emulators have to be moved from a USB drive. Your games stay. To delete those as well, or if the TV restarted before that was done, install Parlorcade again and remove it from inside the app.
 
 See [removing it](how-it-works.md#removing-it) for what each way leaves behind.
