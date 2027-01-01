@@ -7,7 +7,7 @@ Its ids and versions, that it holds exactly the files it should, and their modes
 import io, json, os, sys, tarfile
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-RUN = ["60-parlorcade", "install.sh", "retroarch-wrapper.sh", "run.sh", "uninstall.sh"]
+RUN = ["60-parlorcade", "install.sh", "run.sh", "uninstall.sh"]
 
 
 def members(ipk):

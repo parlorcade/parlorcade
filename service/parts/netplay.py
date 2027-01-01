@@ -19,7 +19,7 @@ CORE_NAMES = os.path.join(common.BASE, "core_names.json")
 # RetroArch brings newer copies of these than the TV has, and some emulators need them.
 RA_LIBS = [os.path.join(common.APP, "lib", n) for n in ("libatomic.so.1", "libstdc++.so.6")]
 NET_KEYS = ("netplay_nickname", "netplay_password", "netplay_use_mitm_server",
-            "netplay_mitm_server", "netplay_custom_mitm_server", "netplay_public_announce")
+            "netplay_mitm_server", "netplay_custom_mitm_server", "netplay_public_announce", "cheevos_enable")
 RELAY = "nyc"  # libretro relay region
 RELAY_FALLBACK = "us-east1.relay.retroarch.com|55435"
 
@@ -328,6 +328,11 @@ def netplay_launch(rom_id, token, mode, room=None, password="", home=False, addr
         settings.update(netplay_use_mitm_server="true", netplay_mitm_server="custom",
                         netplay_custom_mitm_server=relay_address(),
                         netplay_public_announce="true")
+    else:
+        # RetroArch 1.22.2 crashes as a guest when its game state, which has
+        # the achievements in it, isn't the same size as the host's. Fixed in
+        # its source, not in a release yet (netplay_process_savestate1).
+        settings["cheevos_enable"] = "false"
     _net_started["at"] = time.time()
     if not os.path.exists(NET_RESTORE):  # keep the first snapshot if one is pending
         with open(NET_RESTORE, "w") as f:
@@ -335,16 +340,17 @@ def netplay_launch(rom_id, token, mode, room=None, password="", home=False, addr
     with common.as_retroarch(), common.fresh(NET_CFG) as f:
         for k, v in settings.items():
             f.write(f'{k} = "{retroarch.cfg_value(v)}"\n')
-    net = {"net": mode, "cfg": NET_CFG}
+    net = ["--appendconfig=" + NET_CFG]
+    if mode == "host":
+        net.append("-H")
     if mode == "join" and address:
-        net.update(net_host=address[0], net_port=str(address[1]))
+        net += ["-C", address[0], f"--port={address[1]}"]
     elif mode == "join":
         r = room["raw"]
         if r.get("host_method") == 3 and r.get("mitm_session"):
-            net.update(net_host=r["mitm_ip"], net_port=str(r["mitm_port"]),
-                       net_session=r["mitm_session"])
+            net += ["-C", str(r["mitm_ip"]), f"--port={r['mitm_port']}", f"--mitm-session={r['mitm_session']}"]
         else:
-            net.update(net_host=r["ip"], net_port=str(r["port"]))
+            net += ["-C", str(r["ip"]), f"--port={r['port']}"]
     common.log(f"netplay: {mode} {rom.get('name')}" + (f" with {room['host']}" if room else "")
                + (f" at {address[0]}:{address[1]}" if address else "")
                + (" on the home network" if home else ""))

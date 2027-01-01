@@ -1,49 +1,12 @@
 # Copyright (C) 2026 Parlorcade contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""RetroArch itself: installing it, its settings, and our launcher in front of it."""
+"""RetroArch itself: installing it, and its settings."""
 import json, os, threading, time
 import urllib.request
 
 from . import achievements, common, netplay, playing, saves
 
-WRAPPER_SRC = os.path.join(common.BASE, "retroarch-wrapper.sh")
 CFG_BEFORE = os.path.join(common.BASE, "retroarch.cfg.before-parlorcade")
-UNDO = os.path.join(common.APP, ".config", "parlorcade-undo")
-
-
-def heal():
-    """Put the launch wrapper back, which a RetroArch update from the Homebrew
-    Channel replaces with the real program."""
-    main, real = os.path.join(common.APP, "retroarch"), os.path.join(common.APP, "retroarch.bin")
-    if not os.path.exists(main) or not common.connected():
-        return
-    try:
-        with open(main, "rb") as f:
-            is_elf = f.read(4) == b"\x7fELF"
-        if is_elf and os.path.exists(WRAPPER_SRC):
-            with open(WRAPPER_SRC, "rb") as src:
-                want = src.read()
-            with common.as_retroarch(common.APP):
-                os.replace(main, real)
-                put_wrapper(main, want)
-            common.log("RetroArch was installed or updated: put the launch wrapper in place")
-        elif not is_elf and os.path.exists(WRAPPER_SRC) and os.path.exists(real):
-            # A newer wrapper came with a service update: put it in place.
-            with open(main, "rb") as f, open(WRAPPER_SRC, "rb") as src:
-                have, want = f.read(), src.read()
-            if have != want:
-                with common.as_retroarch(common.APP):
-                    put_wrapper(main, want)
-                common.log("updated the launch wrapper")
-    except (OSError, RuntimeError) as e:
-        common.log(f"heal wrapper failed: {e}")
-
-
-def put_wrapper(main, text):
-    with common.fresh(main + ".tmp", "wb") as f:
-        f.write(text)
-    os.chmod(main + ".tmp", 0o755)
-    os.replace(main + ".tmp", main)
 
 
 # RetroArch settings the service relies on:
@@ -94,35 +57,18 @@ def settings_before(want):
     return before
 
 
-def keep_undo(want):
-    """Leave the launcher what it needs to put RetroArch back by itself: each
-    setting, our value, and the one before ("-" for none)."""
-    before = settings_before(want)
-    old = {k: v if "\t" not in v else "" for k, v in before.items()}
-    text = "".join(f'{k}\t"{cfg_value(v)}"\t{old.get(k) or "-"}\n' for k, v in want.items())
-    if common.read_text(UNDO) == text or not os.path.isdir(os.path.dirname(UNDO)):
-        return
-    with common.as_retroarch():
-        with common.fresh(UNDO + ".tmp") as f:
-            f.write(text)
-        os.chmod(UNDO + ".tmp", 0o600)  # retroarch.cfg's passwords, so no wider
-        os.replace(UNDO + ".tmp", UNDO)
-
-
 def ensure_ra_settings():
     if not common.connected() or playing.retroarch_started() or os.path.exists(netplay.NET_RESTORE):
         return
-    want = ra_settings_want()
-    put_ra_settings(want)
-    keep_undo(want)
+    put_ra_settings(ra_settings_want())
 
 
 def put_ra_settings(want):
     if not os.path.exists(common.RA_CFG):  # RetroArch writes it when it first closes
         home = os.path.dirname(common.RA_CFG)
-        if not os.path.exists(os.path.join(os.path.dirname(os.path.dirname(home)), "retroarch.bin")) or not os.path.isdir(home):
+        if not os.path.exists(os.path.join(common.APP, "retroarch")) or not os.path.isdir(home):
             return
-        if not os.path.exists(UNDO) and os.path.exists(CFG_BEFORE):
+        if os.path.exists(CFG_BEFORE):
             os.remove(CFG_BEFORE)  # that was another RetroArch's
         write_ra_cfg([f'{k} = "{cfg_value(v)}"\n' for k, v in want.items()])  # it fills in the rest with its defaults
         common.log("RetroArch settings: written for its first start")
@@ -143,9 +89,8 @@ def put_ra_settings(want):
             changed.append(k)
     if not changed:
         return
-    # The launcher put RetroArch back since (see keep_undo): that copy is out of date.
-    stale = not os.path.exists(UNDO) and f'webdav_username = "{common.RELAY_USER}"\n' not in before
-    if stale or not os.path.exists(CFG_BEFORE):
+    # Without our sign-in these are the owner's settings, or a new RetroArch's: an older copy is out of date.
+    if f'webdav_username = "{common.RELAY_USER}"\n' not in before or not os.path.exists(CFG_BEFORE):
         common.write_private(CFG_BEFORE, "".join(before))
     if "webdav_url" in changed or "cloud_sync_driver" in changed:
         saves.forget()  # it synced with somewhere else until now
@@ -156,16 +101,13 @@ def put_ra_settings(want):
 def retroarch_status():
     main = os.path.join(common.APP, "retroarch")
     if not os.path.exists(main):
-        return {"installed": False, "wrapper": False, "version": None, "job": dict(RA_JOB)}
-    with open(main, "rb") as f:
-        elf = f.read(4) == b"\x7fELF"
+        return {"installed": False, "version": None, "job": dict(RA_JOB)}
     try:
         with open(os.path.join(common.APP, "appinfo.json")) as f:
             version = json.load(f).get("version")
     except (OSError, ValueError):
         version = None
-    return {"installed": True, "wrapper": not elf and os.path.exists(os.path.join(common.APP, "retroarch.bin")),
-            "version": version, "job": dict(RA_JOB)}
+    return {"installed": True, "version": version, "job": dict(RA_JOB)}
 
 
 # RetroArch comes from the webosbrew repository Homebrew Channel lists by
@@ -240,7 +182,7 @@ def install_retroarch():
             raise RuntimeError("RetroArch didn't show up after installing")
         RA_JOB["status"] = "Installed"
         common.log("RetroArch installed")
-        common.WAKE.set()  # the service loop puts the launch wrapper in place
+        common.WAKE.set()  # the service loop writes its settings
     except Exception as e:
         RA_JOB["error"] = str(e)
         common.log(f"installing RetroArch: {e}")

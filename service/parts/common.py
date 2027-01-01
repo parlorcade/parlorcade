@@ -152,8 +152,7 @@ def took_over():
 
 def connected():
     """May the service change RetroArch? Not before its owner said so in setup,
-    and not while the app is gone: it may be uninstalled, and RetroArch's
-    launcher may just have put everything back (see retroarch-wrapper.sh)."""
+    and not while the app is gone: it may be uninstalled."""
     return took_over() and os.path.isdir(app_dir())
 
 
@@ -527,7 +526,7 @@ def cache_rom(r, token):
         ROM_CACHE[r["id"]] = r
 
 
-RA_LOG = os.path.join(os.path.dirname(RA), "parlorcade-retroarch.log")  # written by the wrapper
+RA_LOG = os.path.join(os.path.dirname(RA), "parlorcade-retroarch.log")  # of the game started last (playing.launch_game)
 
 
 def python_exe():

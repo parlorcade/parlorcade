@@ -6,9 +6,10 @@
   keep         nothing ticked, emulators and BIOS on the drive, RetroArch never opened
   uninstalled  the app vanishes; first briefly, as in an update
   again        everything ticked, emulators and BIOS inside the TV, and RetroArch
-               still set up by an earlier install that was deleted by hand
+               still set up by an earlier install that was deleted by hand, with
+               the launcher that Parlorcade had until 2026.12.13
   new          RetroArch installed but never opened, so its folder isn't there yet
-  restarted    the app vanishes and the TV restarts at once: only RetroArch's launcher is left to tidy up
+  restarted    the app vanishes and the TV restarts at once; removed after installing it again
   setup        setup isn't finished: RetroArch is left alone until its owner connects it
   full         nothing ticked, but no room inside the TV for what's on the drive
 """
@@ -108,6 +109,8 @@ put("/usr/bin/luna-send", '#!/bin/sh\necho "$@" >> /tmp/luna\necho \'{"returnVal
 put("/usr/sbin/ls-control", '#!/bin/sh\necho "$1" >> /tmp/scans\n', 0o755)
 LUNA = "/var/luna-service2-dev"
 put(LUNA + "/manifests.d/other.app.json", "{}")
+for d in ("client-permissions", "manifests", "roles"):  # the screensaver helper of 2026.12.13 and before
+    put(f"{LUNA}/{d}.d/io.github.parlorcade.saver.json", "{}")
 put("/dev/testdrive")  # a memory disk under a drive's name
 os.makedirs("/dev/disk/by-uuid", exist_ok=True)
 os.symlink("/dev/testdrive", "/dev/disk/by-uuid/TEST")
@@ -125,6 +128,12 @@ if WHAT == "full":  # the partition with RetroArch on it has less than the headr
 put("/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service", '#!/bin/sh\necho "$1" >> /tmp/elevated\n', 0o755)
 ELF = b"\x7fELF the real RetroArch"
 put(RAPP + "/retroarch", ELF, 0o755)
+if WHAT == "again":
+    os.rename(RAPP + "/retroarch", RAPP + "/retroarch.bin")
+    put(RAPP + "/retroarch", "#!/bin/sh\n# Copyright (C) 2026 Parlorcade contributors\n", 0o755)
+    put(RAPP + "/.config/parlorcade-undo", "x")
+elif WHAT == "delete":  # and one that RetroArch was updated over
+    put(RAPP + "/retroarch.bin", ELF + b" of before", 0o755)
 put(RAPP + "/appinfo.json", '{"version": "1.22.2"}')
 CFG = 'webdav_url = "http://nas/dav"\nquit_on_close_content = "0"\ncheevos_enable = "true"\ncheevos_username = "before"\nvideo_vsync = "true"\n'
 if WHAT == "keep":
@@ -202,6 +211,7 @@ def call(path, body=None):
 
 os.environ.update(PARLORCADE_POLL="2", PARLORCADE_GONE_AFTER="8")
 os.makedirs(BASE)
+put(BASE + "/parlorcade-saver", "python", 0o755)
 put(BASE + "/config.json", json.dumps({"server": "http://127.0.0.1:9000", "setup_done": WHAT != "setup", "storage_uuid": "TEST"}))
 os.makedirs(APPS + "/org.webosbrew.hbchannel")
 put(BASE + "/state.json", json.dumps({"access_token": "tok", "device_id": "dev1", "server": "http://127.0.0.1:9000"}), 0o600)
@@ -291,11 +301,12 @@ for p in (GAME, os.path.dirname(GAME), RA + "/system/gba_bios.bin", RA + "/playl
     ok(os.stat(p).st_uid == 6266, f"written with RetroArch's rights, not root's: {p}")
 ok("cheevos_token = \"ratok\"" in read(RA + "/retroarch.cfg"), "RetroArch got its settings")
 ok(os.stat(RA + "/retroarch.cfg").st_uid == 6266, "as its own file")
-ok(not read(RAPP + "/retroarch").startswith("\x7fELF"), "the wrapper is in")
-OURS = sorted(f"{LUNA}/{d}.d/io.github.parlorcade.saver.json" for d in ("client-permissions", "manifests", "roles"))
+with open(RAPP + "/retroarch", "rb") as f:
+    ok(f.read() == ELF and sorted(os.listdir(RAPP)) == [".config", "appinfo.json", "retroarch", "retroarch.tmp"], f"its program is its own: {os.listdir(RAPP)}")
+ok(not os.path.exists(RAPP + "/.config/parlorcade-undo"), "nothing is left of the older launcher")
 found = lambda: sorted(os.path.join(d, f) for d, _, fs in os.walk(LUNA) for f in fs if "parlorcade" in f)
-ok(found() == OURS and read("/tmp/scans").split() == ["scan-services"], f"the screensaver permission is in, once: {found()}")
-ok(json.loads(read(OURS[2]))["exeName"] == BASE + "/parlorcade-saver" and os.access(BASE + "/parlorcade-saver", os.X_OK), "for our own program only")
+ok(found() == [] and read("/tmp/scans").split() == ["scan-services"], f"the older versions' screensaver permission is gone: {found()}")
+ok(not os.path.exists(BASE + "/parlorcade-saver"), "and so is the helper")
 added = json.loads(read(BASE + "/added.json"))
 ok(sorted(added["bios"]) == ["cdi.zip", "gba_bios.bin", "same_cdi/bios/cdimono1.zip"], f"BIOS record without own.bin: {added}")
 # The game's emulator is downloaded for real; without internet, stand one in.
@@ -342,40 +353,27 @@ if WHAT == "keep":  # an update brings the whole set of the service's files, and
     wait(alive, "the next start to put the old files back")
     ok("unfinished update" in read(BASE + "/service.log"), "and to say so")
     time.sleep(2)
+    # The service is cut off while a game is being started.
+    over = "/var/palm/jail/com.retroarch.webos" + RAPP + "/retroarch"
+    put(over, "RetroArch")
+    put(BASE + "/start-game.sh", "#!/bin/sh\n")
+    sh(f"mount --bind {BASE}/start-game.sh {over}")
+    os.kill(int(read(BASE + "/service.lock")), 9)
+    wait(lambda: not alive(), "the service to stop")
+    run_service()
+    wait(lambda: read(over) == "RetroArch", "the next start to uncover RetroArch's program")
 
 if WHAT == "restarted":
-    launch = lambda: subprocess.run(["setpriv", "--reuid=6266", "--regid=5000", "--clear-groups", RAPP + "/retroarch", "{}"], capture_output=True)
-    ok(os.stat(RAPP + "/.config/parlorcade-undo").st_mode & 0o077 == 0, "the list of settings is RetroArch's alone")
-    sh(f"chown -h 6266:5000 {RAPP}/retroarch {RAPP}/retroarch.bin")
-    launch()
-    ok(os.path.exists(RAPP + "/retroarch.bin"), "with Parlorcade there, RetroArch opens and nothing is put back")
-    put(RA + "/retroarch.cfg", read(RA + "/retroarch.cfg").replace('video_vsync = "true"', 'video_vsync = "false"'))
-    CFG = CFG.replace('video_vsync = "true"', 'video_vsync = "false"')
     os.kill(int(read(BASE + "/service.lock")), 9)
     uninstall_app()
-    sh(f"umount /var/palm/jail/com.retroarch.webos{DRIVE}/parlorcade; umount /var/palm/jail/com.retroarch.webos{DRIVE}; umount {DRIVE}")
-    ok(not os.path.exists(HOOK) and os.path.islink(RA + "/cores") and not os.path.exists(RA + "/cores"), "nothing starts, and the emulators can't be seen")
-    undo = read(RAPP + "/.config/parlorcade-undo")
-    sh(f"chown 0:0 {RA}; chmod 755 {RA}")  # nothing in there can be replaced
-    launch()
-    ok(os.path.exists(RAPP + "/retroarch.bin") and read(RAPP + "/.config/parlorcade-undo") == undo, "what can't be put back yet keeps its list")
-    sh(f"chmod 777 {RA}")
-    put("/tmp/stub/mv", '#!/bin/sh\ncase "$*" in *retroarch.cfg*) exit 1 ;; esac\nexec /bin/mv "$@"\n', 0o755)
-    subprocess.run(["setpriv", "--reuid=6266", "--regid=5000", "--clear-groups", "env", "PATH=/tmp/stub:" + os.environ["PATH"], RAPP + "/retroarch", "{}"], capture_output=True)
-    ok(os.path.exists(RAPP + "/retroarch.bin") and read(RAPP + "/.config/parlorcade-undo") == undo, "nor is it lost when only one step fails")
-    launch()
+    sh(f"umount /var/palm/jail/com.retroarch.webos{DRIVE}/parlorcade; umount /var/palm/jail/com.retroarch.webos{DRIVE}")
+    ok(not os.path.exists(HOOK), "nothing starts with the TV")
     with open(RAPP + "/retroarch", "rb") as f:
-        ok(f.read() == ELF and not os.path.exists(RAPP + "/retroarch.bin"), "RetroArch's own launcher is back")
-    ok(sorted(read(RA + "/retroarch.cfg").splitlines()) == sorted(CFG.splitlines()), "its settings too, and a change made since stays: " + read(RA + "/retroarch.cfg"))
-    ok(all(os.path.isdir(f"{RA}/{n}") and not os.path.islink(f"{RA}/{n}") for n in ("cores", "system", "thumbnails")), "its folders are real ones")
-    ok(not [f for d, _, fs in os.walk(RAPP) for f in fs if "parlorcade" in f], "nothing of ours is left with it")
-    ok(read(RA + "/saves/Game.srm") == "precious", "saves stay")
-    sh(f"mount -t tmpfs /dev/testdrive {DRIVE}")
-    install_app()
-    wait(lambda: "webdav_url = \"http://127.0.0.1" in read(RA + "/retroarch.cfg"), "a reinstall to pick up again")
-    ok(sorted(read(BASE + "/retroarch.cfg.before-parlorcade").splitlines()) == sorted(CFG.splitlines()), "with a fresh copy of the settings before")
-    print("restarted: ok", flush=True)
-    os._exit(0)
+        ok(f.read() == ELF, "RetroArch opens as it always did")
+    put(RA + "/retroarch.cfg", read(RA + "/retroarch.cfg").replace('video_vsync = "true"', 'video_vsync = "false"'))
+    CFG = CFG.replace('video_vsync = "true"', 'video_vsync = "false"')
+    install_app()  # and installed again, it can still put the settings back: the rest is as in "keep"
+    wait(lambda: os.path.ismount("/var/palm/jail/com.retroarch.webos" + DRIVE + "/parlorcade"), "a reinstall to pick up again")
 for p in ("client-permissions.d/%s.root.json", "api-permissions.d/%s.api.public.json", "api-permissions.d/%s.api.lunabus.query.json"):
     put(f"{LUNA}/{p % 'io.github.parlorcade.webos.service'}", "{}")  # left by the Homebrew Channel
 if WHAT == "uninstalled":
@@ -389,7 +387,7 @@ if WHAT == "uninstalled":
 else:
     s, r = call("/removal")
     ok(s == 200 and r["games"] == {"count": 1, "size": 8} and r["bios"]["count"] == 3 and r["cores"]["count"] == 1, f"what's here: {r}")
-    fake = subprocess.Popen(["cp", "/bin/sleep", "/tmp/retroarch.bin"]) and time.sleep(0.5) or subprocess.Popen(["/tmp/retroarch.bin", "60"])
+    fake = subprocess.Popen(["cp", "/bin/sleep", "/tmp/retroarch"]) and time.sleep(0.5) or subprocess.Popen(["/tmp/retroarch", "60"])
     time.sleep(0.5)
     s, r = call("/removal", {"games": True})
     ok(s == 409 and "Close RetroArch" in r["error"], f"refused with RetroArch open: {s} {r}")
@@ -414,10 +412,10 @@ wait(lambda: not alive() and not subprocess.run("pgrep -f parlorcade.py.serve ||
 
 # --- what must be true afterward, however it was removed
 ok(not os.path.lexists(HOOK) and not os.path.exists(LOG), "nothing starts with the TV, and no dead link or log is left")
-ok(found() == [] and os.path.exists(LUNA + "/manifests.d/other.app.json"), "the screensaver permission is gone, other apps' aren't")
+ok(found() == [] and os.path.exists(LUNA + "/manifests.d/other.app.json"), "no permission of ours is left, other apps' are")
 with open(RAPP + "/retroarch", "rb") as f:
-    ok(f.read() == ELF, "RetroArch's own launcher is back")
-ok(not os.path.exists(RAPP + "/retroarch.bin"), "no second launcher")
+    ok(f.read() == ELF, "RetroArch's program is its own")
+ok(not os.path.exists(RAPP + "/retroarch.bin"), "and there's no other")
 if CFG:
     ok(sorted(read(RA + "/retroarch.cfg").splitlines()) == sorted(CFG.splitlines()), "RetroArch's settings are as before: " + read(RA + "/retroarch.cfg"))
     ok(os.stat(RA + "/retroarch.cfg").st_uid == 6266, "and still its own file")
@@ -448,7 +446,6 @@ else:
         ok("state.json" in left and not gone, "still paired, for a reinstall")
         install_app()
         wait(lambda: "webdav_url = \"http://127.0.0.1" in read(RA + "/retroarch.cfg"), "a reinstall to pick up again")
-        wait(lambda: found() == OURS, "the permission to come back")
         ok(alive() and os.path.exists(HOOK), "running again")
         wait(lambda: "tools_go_back" not in read(BASE + "/config.json"), "emulators to go back to the drive")
         ok(all(os.readlink(f"{RA}/{n}") == f"{DRIVE}/parlorcade/{n}" for n in ("cores", "system", "thumbnails"))

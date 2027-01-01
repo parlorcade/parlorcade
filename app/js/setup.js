@@ -238,8 +238,8 @@ function stepRetroarch(info) {
     api("/setup/retroarch", {}).then(function () { if (ra.installed) next(); else showSetup("retroarch"); })
       .catch(function (e) { $("s-msg").textContent = e.message; });
   };
-  var changes = el("p", "small", "Parlorcade puts a small launcher in front of RetroArch so games can start from here, " +
-    "turns on Cloud Sync with your RomM, and makes Select + Start open RetroArch’s menu. Closing a game brings you back here. " +
+  var changes = el("p", "small", "Parlorcade turns on RetroArch’s Cloud Sync with your RomM, and makes Select + Start open its menu. " +
+    "Closing a game brings you back here. RetroArch’s own program isn’t changed. " +
     "Your own settings are kept and come back when you use Remove Parlorcade, under This TV.");
   if (ra.installed && !ra.connected) {
     setupFrame(step, "Connect RetroArch", [
@@ -250,8 +250,7 @@ function stepRetroarch(info) {
   }
   if (ra.installed) {
     setupFrame(step, "RetroArch", [
-      el("p", "lead", "RetroArch " + (ra.version || "") + " is installed. It runs the games; Parlorcade sets it up " +
-        "to start them from here and to sync saves" + (ra.wrapper ? "." : ", which takes a few seconds."))
+      el("p", "lead", "RetroArch " + (ra.version || "") + " is installed. It runs the games, and Parlorcade has set it up to sync saves.")
     ], [button(fromStatus ? "Done" : "Next", "primary", next), button("Back", "", setupBack)]);
     return;
   }
@@ -290,9 +289,11 @@ function stepTools(info) {
   var t = info.tools, fromStatus = state.toolsFrom === "status", list = el("div", "opts");
   var after = function () { showSetup(fromStatus ? "status" : "cores"); };
   if (t.job.running) return toolsProgress(info);
+  var drive = info.storage.drives.filter(function (d) { return d.uuid === info.storage.uuid; })[0];
+  var here = t.where === "drive" || t.sizes.cores > 0;  // on a new TV nothing is chosen yet, so neither is marked
   var opt = function (title, sub, v, ok, why) {
-    var b = el("button", "opt" + (ok ? " f" : " off") + (t.where === v ? " sel" : ""));
-    b.appendChild(el("strong", "", title + (t.suggest === v && ok ? "  · suggested" : "")));
+    var b = el("button", "opt" + (ok ? " f" : " off") + (here && t.where === v ? " sel" : ""));
+    b.appendChild(el("strong", "", title));
     b.appendChild(el("span", "", ok ? sub : why));
     if (ok) b.addEventListener("click", function () {
       if (v === t.where) return after();
@@ -305,9 +306,10 @@ function stepTools(info) {
     });
     list.appendChild(b);
   };
-  opt("On the TV", mb(t.internal_free) + " free inside", "internal", t.internal_ok || t.where === "internal",
+  opt("On the TV", mb(t.internal_free) + " free", "internal",
+      t.internal_ok || (t.where === "internal" && (here || !t.drive_ok)),  // never a dead end: setup can go on with fewer emulators
       "Not enough room: " + mb(t.internal_free) + " free");
-  opt("On the games drive", "next to the games", "drive", t.drive_ok || t.where === "drive", t.drive_why || "");
+  opt("On the games drive", drive ? gb(drive.free) + " free" : "next to the games", "drive", t.drive_ok || t.where === "drive", t.drive_why || "");
   setupFrame(fromStatus ? null : "storage", "Emulators, BIOS and artwork", [
     el("p", "lead", "Where should RetroArch’s emulators, BIOS files and artwork go? The emulators take about " +
       mb(t.need.cores) + ", the BIOS files about " + mb(t.need.system) + ", and artwork about 1 MB for each game."),
@@ -490,7 +492,7 @@ function stepStatus(info) {
   row("RomM", hostOf(info.server) + (s.paired ? "" : ", not paired"), !s.paired);
   row("Games", st.uuid ? (drive ? "USB drive" + (drive.label ? " “" + drive.label + "”" : "") + ", " + gb(drive.free) + " free"
                                 : "USB drive not plugged in") : "TV storage, " + gb(st.internal.free) + " free", st.uuid && !drive);
-  row("RetroArch", !ra.installed ? "not installed" : ra.wrapper ? "set up for Parlorcade" : "not set up for Parlorcade yet", !ra.wrapper);
+  row("RetroArch", !ra.installed ? "not installed" : ra.connected ? "set up for Parlorcade" : "not set up for Parlorcade yet", !ra.connected);
   if (state.watchProblem) row("Service", "running, but it won’t start again by itself if it stops: " + state.watchProblem, true);
   row("Version", CONF.version + (info.version === CONF.version ? "" : ", service " + info.version) + (info.preview ? " (preview)" : ""));
   right.appendChild(rows);

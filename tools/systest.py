@@ -21,10 +21,10 @@ system plays is for a person to say."""
 import argparse, glob, json, os, random, re, shutil, signal, struct, sys, time, zlib
 
 sys.path.insert(0, os.environ.get("PARLORCADE_HOME", "/var/lib/parlorcade"))
-from parts import common, emulators, installs, playing, setup  # noqa: E402
+from parts import common, emulators, installs, launching, playing, setup  # noqa: E402
 
 CONFIG = os.path.dirname(common.RA)                      # RetroArch's .config
-CFG = os.path.join(common.RA, "parlorcade-test.cfg")     # the one path the launcher accepts
+CFG = os.path.join(common.RA, "parlorcade-test.cfg")     # RetroArch's settings for the test
 OUT = os.path.join(CONFIG, "parlorcade-test")        # RetroArch writes here while testing
 SHOT = os.path.join(OUT, "shot.png")
 KEEP = os.path.join(common.BASE, "systest-before")       # RetroArch's files from before; root only
@@ -395,15 +395,10 @@ def screen_on():
 
 def ra_pid(known=None):
     """RetroArch's process id; with `known`, only whether that one still runs."""
-    for pid in [str(known)] if known else filter(str.isdigit, os.listdir("/proc")):
-        try:
-            with open(f"/proc/{pid}/stat") as f:
-                text = f.read()
-                if "(retroarch.bin)" in text and text.rsplit(")", 1)[1].split()[0] != "Z":  # not one that has ended
-                    return int(pid)
-        except OSError:
-            pass
-    return None
+    if not known:
+        known = (playing.retroarch_proc() or (0, 0, None))[2]
+    text = common.read_text(f"/proc/{known}/stat")
+    return known if text and text.rsplit(")", 1)[1].split()[0] != "Z" else None  # not one that has ended
 
 
 def usage(pid):
@@ -443,10 +438,9 @@ def run(test, secs, buttons, pad=None, steps=None):
         if front() != common.RETROARCH_APP:
             break
         time.sleep(0.5)
-    params = {"rom": test["path"], "core": test["core"], "cfg": CFG, "test": str(frames)}
-    r = common.luna("luna://com.webos.applicationManager/launch", {"id": common.RETROARCH_APP, "params": params})
     asked = time.monotonic()
-    if not r.get("returnValue"):
+    if not launching.start(["--appendconfig=" + CFG, f"--max-frames={frames}", "--max-frames-ss", "--max-frames-ss-path=" + SHOT, "-v",
+                            "--log-file=" + common.RA_LOG, "-L", os.path.join(common.RA, "cores", test["core"]), test["path"]]):
         return {"result": "failed", "note": "webOS didn't open RetroArch."}
     pid = began = done = cpu0 = None
     seen = away = 0
@@ -569,10 +563,6 @@ def main():
         sys.exit("RetroArch is open. Close it first.")
     if not screen_on():
         sys.exit("The TV's screen is off. Turn it on first.")
-    with open(os.path.join(common.APP, "retroarch"), errors="replace") as f:
-        if "parlorcade-test.cfg" not in f.read():
-            sys.exit("RetroArch's launcher is older than this test. Update Parlorcade's service first.")
-
     def stop(*_):
         raise Stopped("the test was told to stop")
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):

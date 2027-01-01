@@ -17,7 +17,7 @@ Every change to `main` goes through a pull request, the maintainer's too. It's m
 **The title** becomes that commit's first line, and the description, tidied up, becomes the rest. Start with the part it touches, then say what's different, in plain words:
 
 - `Online: line the page up with the header`
-- `Screensaver: let it start after five minutes without a button`
+- `Removal: put RetroArch's settings back first`
 - `Docs: say which BIOS names the CD32 needs`
 
 **AI is welcome here**, since most of this was written with it. Say that you used it, read what it wrote, and be ready to explain why the code is the way it is. Changes nobody has read will be closed.
@@ -27,7 +27,7 @@ Every change to `main` goes through a pull request, the maintainer's too. It's m
 | Folder | What |
 | --- | --- |
 | `app/` | The TV app: `index.html`, fonts and icons, the code in `js/` and the styles in `css/`, both by subject (below). `old.js` tells webOS 7 and older that they're too old. |
-| `service/` | The service: `parlorcade.py` starts it, and `parts/` holds the code by subject (below). Also its installer, uninstaller, boot hook, `run.sh` (what the starter runs) and RetroArch launch wrapper. |
+| `service/` | The service: `parlorcade.py` starts it, and `parts/` holds the code by subject (below). Also its installer, uninstaller, boot hook, and `run.sh` (what the starter runs). |
 | `lgservice/` | The starter: a small service on webOS's own bus that installs, starts and looks after the one in `service/`. JavaScript that webOS 8's Node.js can run. |
 | `tools/` | `build.sh` (the package), `check.sh` (every check CI runs), `make-icons.py` (the app's icons), `make-brand.py` (`docs/brand/`: avatar and social preview), `test-systems.sh` (runs `systest.py` on a TV, which tries every system), `build-site.py` (the website), `check-release.sh` (is this tag fit to release?), `demo/` (the demo server the screenshots come from). |
 | `tests/` | The service's unit tests, the starter's (`lgservice.js`) and the app's side of it (`watch-service.js`), and two tests on a stand-in TV in a container (`removal-tv.sh`, `systest-tv.sh`). |
@@ -70,9 +70,10 @@ They're plain scripts without a bundler, loaded one after another by `index.html
 | `server.py` | The RomM server's address, and pairing |
 | `drives.py` | USB drives, making them visible to RetroArch, moving emulators and BIOS files |
 | `installs.py`, `art.py`, `firmware.py`, `emulators.py` | Games and playlists, cover art, BIOS files, and which emulator plays what |
-| `retroarch.py` | RetroArch's installation, settings and launcher |
+| `launching.py` | Opening RetroArch on a game, without changing its program |
+| `retroarch.py` | RetroArch's installation and settings |
 | `playing.py` | Starting games, why one didn't start, what's being played, play time, trailers |
-| `achievements.py`, `netplay.py`, `screensaver.py` | One each |
+| `achievements.py`, `netplay.py` | One each |
 | `appapi.py`, `setup.py` | What the TV app can ask for; setup, This TV and the report |
 | `relay.py` | The HTTP server: the app's requests, and Cloud Sync passed on to RomM |
 | `leftout.py` | Stand-ins for two Python modules that webOS 8 lacks and `relay.py` needs |

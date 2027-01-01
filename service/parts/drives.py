@@ -165,6 +165,9 @@ def let_go(target):
     return ours or there is None
 
 
+JAIL_LOCK = threading.RLock()  # the main loop and a game being started both do this
+
+
 def ensure_jail_mount():
     """Make the games drives visible inside RetroArch's jail at the same path as on the host.
 
@@ -173,23 +176,24 @@ def ensure_jail_mount():
     /etc/jail_*.conf), and has that switched off on the TVs tried. The jail's
     /tmp lives in the host's mount namespace, so a bind mount from here shows up
     in the running jail at once."""
-    if not os.path.ismount(JAIL + "/tmp"):
-        return  # jail not set up yet; checked again on the next tick
-    for target in sorted(our_mounts()["ours"], reverse=True):  # what's inside another first
-        mnt, ours = target[len(JAIL):], "/" + DRIVE_DIR.split("/")[0]
-        if mnt.endswith(ours):
-            mnt = mnt[:-len(ours)]
-        if not plugged_in(mnt):  # unplugged: holding on to it may be why it comes back under another letter
-            try:
-                let_go(target)
-            except OSError:
-                pass  # tried again on the next tick
-    for mnt in [m for m in _jail_retry if not os.path.ismount(m)]:
-        del _jail_retry[mnt]  # unplugged: what went wrong may be over when it's back
-    for uuid in used_drives():
-        mnt = storage_mount(uuid)
-        if mnt:
-            bind_in_jail(mnt)
+    with JAIL_LOCK:
+        if not os.path.ismount(JAIL + "/tmp"):
+            return  # jail not set up yet; checked again on the next tick
+        for target in sorted(our_mounts()["ours"], reverse=True):  # what's inside another first
+            mnt, ours = target[len(JAIL):], "/" + DRIVE_DIR.split("/")[0]
+            if mnt.endswith(ours):
+                mnt = mnt[:-len(ours)]
+            if not plugged_in(mnt):  # unplugged: holding on to it may be why it comes back under another letter
+                try:
+                    let_go(target)
+                except OSError:
+                    pass  # tried again on the next tick
+        for mnt in [m for m in _jail_retry if not os.path.ismount(m)]:
+            del _jail_retry[mnt]  # unplugged: what went wrong may be over when it's back
+        for uuid in used_drives():
+            mnt = storage_mount(uuid)
+            if mnt:
+                bind_in_jail(mnt)
 
 
 def bind_in_jail(mnt):
@@ -263,9 +267,9 @@ _jail_retry = {}  # drive -> when to try it again: one that fails mustn't hold u
 
 # Emulators (cores), BIOS and artwork normally live in RetroArch's own folder on
 # the TV. When games go to a drive, setup also offers to keep these on the drive
-# ("tools_on_drive"), and suggests it when the TV is short on space (some
-# TVs have under 100 MB free; the cores alone are ~121 MB, and artwork adds
-# about 1 MB for every game). Then cores/, system/ and thumbnails/ in
+# ("tools_on_drive") and leaves the choice to the user. Some TVs have under
+# 100 MB free; the cores alone are ~121 MB, and artwork adds about 1 MB for
+# every game. On the drive, cores/, system/ and thumbnails/ in
 # RetroArch's folder are symlinks to folders of the same name in parlorcade/ on
 # the drive. Every path in this script keeps using RetroArch's folder, and
 # inside the jail the link resolves through the same bind mount that makes the
@@ -320,7 +324,6 @@ def tools_info(cfg=None):
     return {"where": "drive" if on_drive else "internal", "sizes": sizes, "need": need,
             "internal_free": internal_free()["free"], "internal_ok": room_in,
             "drive_ok": why is None, "drive_why": why,
-            "suggest": "internal" if room_in or why else "drive",
             "job": dict(TOOLS_JOB)}
 
 
