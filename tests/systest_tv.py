@@ -163,5 +163,7 @@ elif WHAT == "killed":
     time.sleep(2)  # the next game may have been on its way already
     while playing.retroarch_started():
         time.sleep(0.2)
+    if "start-game.sh" not in read("/proc/self/mountinfo"):  # as if it was cut short while opening RetroArch
+        subprocess.run(["mount", "--bind", BASE + "/start-game.sh", JAIL + APP + "/retroarch"], check=True)
     p = start("psx"); p.communicate()
     untouched()

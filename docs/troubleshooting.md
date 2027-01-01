@@ -181,6 +181,10 @@ Ones you earn anywhere else come from RomM, so your RomM profile needs your Retr
 
 If RomM has a different RetroAchievements username than the one signed in on the TV, Parlorcade shows the progress of RomM's.
 
+### No achievements in a game you joined
+
+Parlorcade turns them off while the TV has joined someone else's game, because RetroArch 1.22.2 can crash with them on. They work when you host, and in every other game.
+
 ### A game has no achievements
 
 RetroAchievements only covers some games, and only particular versions of the file. RomM shows whether it recognized yours.

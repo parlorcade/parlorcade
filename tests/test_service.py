@@ -2849,6 +2849,44 @@ class Stash(unittest.TestCase):
         launching.start = lambda args: True
         self.assertTrue(playing.launch_game("/roms/Game (USA).sfc", "x.so"))
 
+    def test_achievements_are_off_only_while_joined(self):
+        import time
+        ra = tempfile.mkdtemp(dir=HOME)
+        running = []
+        for o, k, v in ((common, "RA", ra), (common, "RA_CFG", ra + "/retroarch.cfg"), (netplay, "NET_CFG", ra + "/net.cfg"),
+                        (netplay, "NET_RESTORE", ra + "/restore.json"), (netplay, "relay_address", lambda: "relay|1"),
+                        (netplay, "_net_started", {"at": 0}), (aside, "held", lambda: None), (drives, "tools_moving", lambda: None),
+                        (drives, "game_path", lambda rel, g: "/roms/Game.sfc"), (server, "tv_name", lambda: "TV"),
+                        (installs, "load_tracked", lambda: {"games": {"g": {"rom_id": 1, "playlist": emulators.CORES["snes"][0], "entry": {"label": "Game"}}}}),
+                        (playing, "launch_game", lambda *a: True), (playing, "playing_rom", lambda: None),
+                        (playing, "retroarch_started", lambda: running.pop(0) if running else None),
+                        (achievements, "read_unlocks", lambda rom: None), (common, "luna", lambda *a: {})):
+            self.addCleanup(setattr, o, k, getattr(o, k))
+            setattr(o, k, v)
+        mine = 'cheevos_enable = "true"\nnetplay_nickname = "me"\n'
+        write(common.RA_CFG, mine)
+        netplay.netplay_launch(1, "t", "host")
+        self.assertNotIn("cheevos", read(netplay.NET_CFG))
+        netplay.netplay_launch(1, "t", "join", address=("10.0.0.50", 55435))
+        self.assertIn('cheevos_enable = "false"\n', read(netplay.NET_CFG))
+        theirs = mine.replace("true", "false")
+        write(common.RA_CFG, theirs)  # RetroArch saves what it was given when it closes
+
+        def ended():
+            running[:] = [1.0, 1.0]
+            playing.watch_return()
+            self.assertTrue(playing._return_watch.acquire(timeout=10))
+            playing._return_watch.release()
+        slept = time.sleep
+        self.addCleanup(setattr, time, "sleep", slept)
+        time.sleep = lambda s: netplay._net_started.update(at=netplay._net_started["at"] + 1)  # another one is starting
+        ended()
+        self.assertEqual(read(common.RA_CFG), theirs)
+        time.sleep = lambda s: None
+        ended()  # seconds after it started
+        self.assertEqual(read(common.RA_CFG), mine)
+        self.assertFalse(os.path.exists(netplay.NET_RESTORE) or os.path.exists(netplay.NET_CFG))
+
     def test_a_save_that_also_changed_elsewhere_is_left_to_retroarch(self):
         ra = self.tv()
         self.synced(ra, "saves/S/Game.srm", "old")

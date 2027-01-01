@@ -77,6 +77,8 @@ RetroArch announces an achievement while you play. When the game ends, the servi
 
 The Online screen lists games being hosted in the libretro lobby that are also in your RomM library (the same file, by checksum), whether or not they're on the TV yet, and can host or join. The service writes the netplay settings for that one game and RetroArch does the rest.
 
+Achievements are off while the TV has joined someone else's game, and back on afterward. RetroArch 1.22.2 can crash when its own game state includes achievements and the host's doesn't match it. Games the TV hosts keep them.
+
 Hosting has three choices. A private room (with a code) and an open room go through libretro's relay and are listed in the lobby, so no router setup is needed. **Home network** hosts on the TV itself, for devices in the house: they find it with RetroArch's LAN search or join by the TV's address. Handhelds whose RetroArch has no lobby list need this. The other way round, **Join by address** joins a game another device hosts (from RetroArch's own Netplay menu) by its address.
 
 Opening Online also searches the home network: the service broadcasts RetroArch's own LAN query (UDP 55435), and every RetroArch hosting there answers with its game, checksum and core. Join by address is there for hosts that don't answer.

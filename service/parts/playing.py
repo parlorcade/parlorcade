@@ -366,6 +366,8 @@ def watch_return(game=None):
     if not _return_watch.acquire(blocking=False):
         return  # already watching this RetroArch
 
+    mine = netplay._net_started["at"]
+
     def run():
         try:
             deadline = time.time() + 30
@@ -379,6 +381,8 @@ def watch_return(game=None):
             t0, rom = time.time(), playing_rom()
             while retroarch_started():
                 time.sleep(0.3)
+            if netplay._net_started["at"] == mine:  # not closed for another online game
+                netplay._net_started["at"] = 0
             netplay.netplay_restore()
             achievements.read_unlocks(rom)
             if game:

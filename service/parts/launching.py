@@ -89,8 +89,8 @@ def start(args):
     """Have webOS open RetroArch with these arguments. False if it won't."""
     with LOCK:
         own_program()
+        uncover()  # one left behind would look like a missing jail
         ready_jail()
-        uncover()
         for _ in range(20):  # webOS ignores a launch while the last one is still closing
             if not any(a.get("id") == common.RETROARCH_APP
                        for a in common.luna("luna://com.webos.applicationManager/running", {}).get("running", [])):
