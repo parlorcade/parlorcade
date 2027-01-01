@@ -83,6 +83,8 @@ They're plain scripts without a bundler, loaded one after another by `index.html
 
 They call each other by file name (`drives.storage_root()`), never `from … import a_function`. That keeps it clear where things live, and lets a test replace one in one place. A unit test checks that every such call exists.
 
+The unit tests are split by subject too, in `tests/test_*.py`. What they share is in `tests/helpers.py`. To run one file: `python3 tests/test_games.py`.
+
 ## Rules of the house
 
 - **The app is ES5.** It runs in the TV's own browser engine, which on older TVs is old: `var`, `function`, no arrow functions, classes, `let`/`const` or template strings. Every top-level name must be declared once (`tools/check-app.js` refuses a build otherwise).
