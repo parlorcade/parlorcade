@@ -142,6 +142,6 @@ def sync_thumbnails(token, rom, slug):
             with common.fresh(dest + ".part", "wb") as f:
                 f.write(png)
             mark = common.mark(dest + ".part")
-        firmware.note_added("art", rel, mark)
+        firmware.note_added("art", rel, mark, dest)
         with common.as_retroarch():
             os.replace(dest + ".part", dest)

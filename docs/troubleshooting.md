@@ -109,6 +109,10 @@ Some systems are too much for some TVs. On the two TVs tried so far, 8- and 16-b
 
 If even simple games run slowly, turn the TV off at the wall for ten seconds. One TV had got stuck refreshing its screen 50 times a second instead of 60, which slows down 60 Hz games, and a restart fixed it.
 
+### An emulator got worse, or has a bug that's fixed in a newer one
+
+Under **This TV → Emulator builds**, choose **Standard** to go back from nightly builds, or **Nightly** to get libretro's latest. [Where emulators come from](how-it-works.md#where-emulators-come-from) explains the difference.
+
 ### Getting back out of a game
 
 Press **Select + Start** on a controller to open RetroArch's menu, then choose **Close Content**. That returns to Parlorcade.
@@ -203,6 +207,6 @@ It holds no passwords, but it does show your server's address and game names. Re
 
 ## Removing Parlorcade
 
-Choose **This TV → Remove Parlorcade**, tick what else to delete, and uninstall the app with the last button. If you already uninstalled it in the Homebrew Channel, its background service puts RetroArch's settings back and stops. That starts within seconds, or once RetroArch is closed if it was open, and takes a few minutes longer if emulators have to be moved from a USB drive. Your games stay. To delete those as well, or if the TV restarted before that was done, install Parlorcade again and remove it from inside the app.
+Choose **This TV → Remove Parlorcade**, tick what else to delete, and uninstall the app with the last button. If you already uninstalled it in the Homebrew Channel, its background service puts RetroArch's settings back and stops. The settings are back within seconds. Stopping waits until RetroArch is closed, and takes a few minutes longer if emulators have to be moved from a USB drive. Your games stay. To delete those as well, or if the TV restarted while emulators were being moved, install Parlorcade again and remove it from inside the app.
 
 See [removing it](how-it-works.md#removing-it) for what each way leaves behind.

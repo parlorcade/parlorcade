@@ -50,6 +50,26 @@ If there are no saves to ask about, it's a fresh start. The record is also clear
 
 **This TV → Saves set aside** shows each set and what it takes up, and deletes one, several or all of them. A save you replaced can be put back in use there: it goes to RomM first, then into RetroArch's folder, and the one it replaces is set aside. If that's cut off halfway, the usual sync finishes it. Only the account it was replaced under can use it.
 
+### Where emulators come from
+
+**This TV → Emulator builds** has two sets, from two different places:
+
+| | Standard | Nightly |
+|---|---|---|
+| From | [webosbrew](https://www.webosbrew.org)'s mirror, `retroarch-cores.webosbrew.org` | [libretro's build server](https://buildbot.libretro.com/nightly/webos/armv7a/latest/), `buildbot.libretro.com` |
+| What it is | Copies of libretro's builds, taken now and then | Last night's builds |
+| RetroArch's own updater uses it | Yes | No |
+
+Both only have the latest build of each emulator, so Parlorcade can't go back to a particular older one. Choosing a set replaces the emulators Parlorcade installed, and new ones come from it too. Nothing updates by itself: the screen shows an **Update** button when there are newer builds. It shows one for emulators from before 2027.1.1 too, as there's no record of which build they are. Before an emulator is replaced, the service checks that the new one loads on this TV, and otherwise keeps the old one. It can't tell whether games run well in it.
+
+**Updating emulators inside RetroArch always gets webosbrew's,** whatever you chose in Parlorcade. An emulator updated that way isn't Parlorcade's any more, so switching sets leaves it alone. To have Parlorcade manage it again, delete it in RetroArch and install a game for it.
+
+In-game saves work in both. Online play needs the same build on both devices.
+
+**Save states** are copies of an emulator's memory, so one made with a build from one set may not load in the other's. The file doesn't say which build made it. So when an emulator is replaced by a different one from the other set, the service notes which set its states on this TV are from (`state-builds.json`). If a game has a state from the other set in any slot, Parlorcade names those slots before starting it and asks: go back to the other build of that one emulator, or play with the one that's there. It asks once for each state. To move on to the new build without losing your place, go back, load the state, save inside the game, and update the emulator under **Emulator builds**.
+
+It only tells the two sets apart, not newer and older builds within one. It can't tell for states that were made on another device, and doesn't ask about those.
+
 ## Playing
 
 **Play** starts RetroArch on the game with the right core. webOS can open RetroArch, but RetroArch on webOS ignores which game it's asked to open. So for that one launch, the service lays a small script over RetroArch's program: a bind mount inside RetroArch's sandbox, so nothing in RetroArch's own folder changes. webOS opens RetroArch the usual way and starts the script instead. The service takes the mount away at once, and the script then runs RetroArch's own program with the core and the game. A restart of the TV clears the mount, and so does the service when it starts, if a launch was ever cut off halfway. The code is in `service/parts/launching.py`.
@@ -152,9 +172,9 @@ Games you keep on a USB drive stay there, but RetroArch most likely can't open t
 
 Emulators, BIOS files and artwork kept on the drive are moved back inside the TV. If they don't fit, or the drive isn't plugged in, they stay on the drive and RetroArch starts with none; it can download emulators again itself.
 
-**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service notices that the app has been gone for ten seconds, then stops for good and puts RetroArch back. (webOS ends the starter at once, but the service runs apart from it.) Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. Moving them can take a few minutes, and RetroArch's settings are put back before that. If a game is open, it waits until RetroArch is closed.
+**Uninstalling the app in the Homebrew Channel** without doing that first works too, but webOS gives an app no chance to ask anything. The service puts RetroArch's settings back within a second or two of the app going away. (webOS ends the starter at once, but the service runs apart from it.) If that was only an update, it sets them again. Once the app has been gone for ten seconds, it does the rest and stops for good. Games, BIOS files, emulators and settings stay, and a reinstall picks up where you left off. Emulators, BIOS files and artwork you kept on a USB drive are moved inside the TV if they fit, because RetroArch can't reach them there any more, and a reinstall moves them back to the drive. Moving them can take a few minutes. If RetroArch is open, the rest waits until it's closed. RetroArch writes its settings again when it closes, so they're put back once more then.
 
-If the TV restarts before that, nothing of Parlorcade's runs any more, and RetroArch keeps the settings Parlorcade gave it. It still opens and plays games kept inside the TV, but its Cloud Sync fails, because it looks for the service. If you kept emulators, BIOS files and artwork on a USB drive, RetroArch can't reach them, or download others in their place. To put it all back, install Parlorcade again and use **This TV → Remove Parlorcade**.
+If the TV restarts before the rest is done, nothing of Parlorcade's runs any more, but RetroArch already has its own settings back. Only emulators, BIOS files and artwork you kept on a USB drive are a problem then: RetroArch can't reach them, or download others in their place. To put those back, install Parlorcade again and use **This TV → Remove Parlorcade**.
 
 To have RetroArch put back at once, run this as root before uninstalling:
 

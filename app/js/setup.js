@@ -39,7 +39,7 @@ function showSetup(step) {
     step = step || state.setupStep || "server";
     state.setupStep = step;
     ({ server: stepServer, retroarch: stepRetroarch, tools: stepTools, name: stepName, pair: stepPair, storage: stepStorage, cores: stepCores, cheevos: stepCheevos,
-       done: stepDone, status: stepStatus, look: stepLook, report: stepReport, saves: stepSaves, conflicts: stepConflicts, remove: stepRemove })[step](info);
+       done: stepDone, status: stepStatus, look: stepLook, builds: stepBuilds, report: stepReport, saves: stepSaves, conflicts: stepConflicts, remove: stepRemove })[step](info);
   }).catch(function (e) {
     setupFrame(null, "Can't reach the Parlorcade service", [el("p", "lead", e.message)],
       [button("Try again", "primary", function () { showSetup(step); })]);
@@ -51,7 +51,7 @@ function setupBack() {
   var step = state.setupStep;
   if (step === "status") { closeStatus(); return true; }
   if (step === "removing") return true;  // it can't be stopped halfway
-  if (step === "look" || step === "report" || step === "saves" || step === "conflicts" || step === "remove") { showSetup("status"); return true; }
+  if (step === "look" || step === "builds" || step === "report" || step === "saves" || step === "conflicts" || step === "remove") { showSetup("status"); return true; }
   if (step === "saves-delete" || step === "saves-use") { showSetup("saves"); return true; }
   if (step === "conflict") { state.conflictBack(); return true; }
   if (step === "server" && state.setup && state.setup.setup_done) { showSetup("status"); return true; }
@@ -347,7 +347,7 @@ function coreList(choices, pick, changed) {
   choices.forEach(function (c) {
     var b = el("button", "opt tick f"), text = el("div", "");
     text.appendChild(el("strong", "", c.systems.join(", ")));
-    text.appendChild(el("span", "", c.core.replace("_libretro.so", "").replace(/_/g, " ") +
+    text.appendChild(el("span", "", coreName(c.core) +
       (c.needed ? " · needed by games on this TV" : "")));
     b.appendChild(text);
     b.show = function () {
@@ -450,6 +450,66 @@ function stepDone(info) {
   ]);
 }
 
+// Which set of emulators: the one RetroArch's updater uses, or last night's.
+function stepBuilds() {
+  setupFrame(null, "Emulator builds", [el("p", "lead", "Looking up the latest builds…")], [button("Back", "", setupBack)]);
+  api("/builds").then(function (b) {
+    if (state.setupStep !== "builds") return;
+    if (b.job.running) return buildsProgress();
+    var list = el("div", "looks layouts"), failed = b.job.failed || [], set = b.sets[b.builds];
+    var choose = function (v) {
+      $("s-msg").textContent = "";
+      api("/builds", { builds: v }).then(function (r) {
+        if (r.updating) buildsProgress(); else showSetup("builds");
+      }).catch(function (e) { $("s-msg").textContent = e.message; });
+    };
+    var opt = function (v, title, sub) {
+      var s = b.sets[v], now = b.builds === v, day = s.date && s.date.split("-");
+      var x = el("button", "look f" + (now ? " on" : ""));
+      x.appendChild(el("strong", "", title + (now ? "  ✓" : "")));
+      x.appendChild(el("span", "", sub));
+      x.appendChild(el("span", "", s.error ? "Its server doesn’t answer right now." : "Newest from " +
+        new Date(day[0], day[1] - 1, day[2]).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + "."));
+      x.addEventListener("click", function () { if (!now) choose(v); });
+      list.appendChild(x);
+    };
+    opt("standard", "Standard", "From webosbrew, where RetroArch’s own updater gets them.");
+    opt("nightly", "Nightly", "From libretro’s build server, made every night. The newest fixes, and sometimes new problems.");
+    setupFrame(null, "Emulator builds", [
+      el("p", "lead", "Which builds of the emulators should Parlorcade install? Changing it replaces the " +
+        (b.installed ? plural(b.installed, "emulator") + " it installed here." : "ones it installs from now on.")),
+      list,
+      el("p", "small", "The two come from different places. Updating emulators inside RetroArch always gets webosbrew’s, " +
+        "even with Nightly chosen here, and Parlorcade then leaves those alone."),
+      el("p", "small", "You can change back at any time. In-game saves keep working, but a save state may not load in " +
+        "the other set’s build, so Parlorcade asks before you play a game that has one. If a new build doesn’t load on this TV, the one you have stays." +
+        (b.others ? " " + plural(b.others, "emulator") + " you added or updated in RetroArch won’t be changed." : ""))
+    ], (set.outdated ? [button("Update " + plural(set.outdated, "emulator"), "primary", function () { choose(b.builds); })] : [])
+      .concat(button("Back", "", setupBack)), failed.length ? "Didn’t install: " + failed.map(coreName).join(", ") + ". If there was an older one, it stays." : "");
+    focus(list.querySelector(".on"));
+  }).catch(function (e) { if (state.setupStep === "builds") $("s-msg").textContent = e.message; });
+}
+
+function coreName(so) { return so.replace("_libretro.so", "").replace(/_/g, " "); }
+
+function buildsProgress() {
+  var prog = el("div", "s-progress");
+  prog.innerHTML = '<div class="bar"><i></i></div><span></span>';
+  setupFrame(null, "Updating emulators", [el("p", "lead", "This goes on if you leave this screen. Wait for it before you start a game."), prog],
+    [button("Back", "", setupBack)]);
+  var tick = function () {
+    if (state.setupStep !== "builds" || $("setup").hidden) return;
+    api("/setup").then(function (i) {
+      var j = i.cores.job;
+      if (!j.running) return showSetup("builds");
+      prog.querySelector("i").style.width = Math.round(100 * j.done / Math.max(1, j.total)) + "%";
+      prog.querySelector("span").textContent = j.done + " / " + j.total + "  " + coreName(j.current || "");
+      setTimeout(tick, 800);
+    }).catch(function () { setTimeout(tick, 2000); });
+  };
+  tick();
+}
+
 // Settings on the left, each with what it's set to; help and facts on the right.
 function stepStatus(info) {
   var s = state.status || {}, c = info.cores, ra = info.retroarch;
@@ -473,6 +533,7 @@ function stepStatus(info) {
   option(left, "Emulators, BIOS and artwork", (c.wanted - c.missing.length) + " of " + c.wanted + " emulators, " +
       (info.tools.where === "drive" ? "on the games drive" : "on the TV"),
     function () { state.toolsFrom = "status"; showSetup("tools"); }, c.missing.length > 0);
+  option(left, "Emulator builds", c.builds === "nightly" ? "Nightly" : "Standard", function () { showSetup("builds"); });
   if (info.conflicts) option(left, "Saves that differ", plural(info.conflicts, "save") + " to choose between this TV and RomM",
     function () { showSetup("conflicts"); }, true);
   if (info.saves_aside.count) option(left, "Saves set aside", plural(info.saves_aside.count, "set") + ", " + mb(info.saves_aside.size),

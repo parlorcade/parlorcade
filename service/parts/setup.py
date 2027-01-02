@@ -24,7 +24,7 @@ def setup_info():
         "tools": drives.tools_info(cfg),
         "cores": {"wanted": len(want), "missing": [c for c in want if c not in have],
                   "choices": [c for c in choices if c["core"] not in have],  # what setup offers
-                  "job": dict(emulators.CORE_JOB)},
+                  "builds": emulators.builds(), "job": dict(emulators.CORE_JOB)},
         "retroarch": dict(retroarch.retroarch_status(), connected=common.took_over()),
         "achievements": {"signed_in": bool(achievements.cheevos_load().get("token")),
                          "username": achievements.cheevos_load().get("username")},
@@ -85,7 +85,7 @@ def tv_report():
     checks = [["Paired", bool(common.load_state().get("access_token"))],
               ["Starts with the TV", os.access("/var/lib/webosbrew/init.d/60-parlorcade", os.X_OK)],
               ["RetroArch set up", ra["installed"] and common.connected()],
-              ["Emulators", f"{wanted - missing} of {wanted}", not missing],
+              ["Emulators", f"{wanted - missing} of {wanted}" + (", nightly" if info["cores"]["builds"] == "nightly" else ""), not missing],
               ["Games", f"{len(games)} {where}", "isn't plugged" not in where]]
     totals = playing.history()["totals"]
     played = sorted({g["playlist"] for g in games.values()

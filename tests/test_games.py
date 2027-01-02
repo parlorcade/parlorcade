@@ -5,7 +5,7 @@ import hashlib, json, os, re, tempfile, threading, time, unittest
 import urllib.request
 
 from helpers import HOME, load, read, Storage, write
-from parts import appapi, common, drives, emulators, firmware, installs, playing
+from parts import appapi, common, conflicts, drives, emulators, firmware, installs, playing, states
 
 
 class Emulators(unittest.TestCase):
@@ -30,6 +30,180 @@ class Emulators(unittest.TestCase):
             finally:
                 common.RA, firmware.ADDED, urllib.request.urlopen, common.PREVIEW = old
         self.assertTrue(all(u.startswith("https://") for u in asked))
+
+
+class Builds(unittest.TestCase):
+    """Switching between the two sets of emulators."""
+    def setUp(self):
+        import io, zipfile, zlib
+        d = tempfile.mkdtemp(dir=HOME)
+        self.cores, self.asked, self.bad = d + "/cores", [], set()
+        self.has = {"standard": {"a": b"\x7fELF a1", "b": b"\x7fELF b1"}, "nightly": {"a": b"\x7fELF a2", "b": b"\x7fELF b1"}}
+        self.day = {"standard": "2026-12-27", "nightly": "2027-01-01"}
+
+        def zipped(so, data):
+            z = io.BytesIO()
+            with zipfile.ZipFile(z, "w") as f:
+                f.writestr(zipfile.ZipInfo(so), data)
+            return z.getvalue()
+
+        def urlopen(req, timeout=0):
+            url = req.full_url
+            which = next(w for w, u in emulators.BUILDS.items() if url.startswith(u))
+            name = url[len(emulators.BUILDS[which]):]
+            if name == ".index-extended":  # one lists the zips' checksums, the other the emulators'
+                out = "".join(f"{self.day[which]} {zlib.crc32(zipped(c + '_libretro.so', data) if which == 'standard' else data):08x} {c}_libretro.so.zip\n"
+                              for c, data in self.has[which].items()).encode()
+            else:
+                self.asked.append((which, name[0]))
+                out = zipped(name[:-4], self.has[which][name[0]])
+            r = io.BytesIO(out)
+            r.geturl, r.headers = lambda: url, {}
+            return r
+        for o, k, v in ((common, "RA", d), (common, "PREVIEW", False), (common, "CONFIG", d + "/config.json"),
+                        (firmware, "ADDED", d + "/added.json"),
+                        (emulators, "_lists", {}), (urllib.request, "urlopen", urlopen), (playing, "retroarch_started", lambda: None),
+                        (emulators.netplay, "core_loads", lambda p: read(p) not in self.bad)):
+            self.addCleanup(setattr, o, k, getattr(o, k))
+            setattr(o, k, v)
+        emulators.install_cores(["a_libretro.so", "b_libretro.so"])
+        self.asked.clear()
+
+    def choose(self, which):
+        code, r = appapi.app_route("POST", "/app/builds", {}, {"builds": which})
+        for _ in range(500):
+            if not emulators.CORE_JOB["running"]:
+                break
+            time.sleep(0.01)
+        return code, r.get("updating"), [read(f"{self.cores}/{c}_libretro.so")[-2:] for c in "ab"]
+
+    def test_there_and_back(self):
+        self.assertEqual(emulators.outdated("standard"), [])
+        self.assertEqual(self.choose("nightly"), (200, 2, ["a2", "b1"]))
+        self.assertEqual(self.asked, [("nightly", "a")])  # b is the same in both
+        self.assertEqual(self.choose("nightly")[1], 0)
+        self.has["nightly"]["b"] = b"\x7fELF b2"
+        emulators._lists.clear()
+        self.assertEqual(emulators.builds_info()["sets"]["nightly"], {"date": "2027-01-01", "outdated": 1})
+        self.assertEqual(self.choose("nightly"), (200, 1, ["a2", "b2"]))
+        self.assertEqual(self.choose("standard"), (200, 2, ["a1", "b1"]))
+        self.assertEqual(emulators.builds(), "standard")
+
+    def test_save_states(self):
+        a = "a_libretro.so"
+        self.addCleanup(setattr, conflicts, "cores", conflicts.cores)
+        conflicts.cores = lambda: {a: "Core A", "b_libretro.so": "Core B"}
+        self.addCleanup(setattr, states, "NOTES", states.NOTES)
+        states.NOTES = common.RA + "/state-builds.json"
+        d = common.RA + "/states/Core A/"
+        os.makedirs(d)
+        os.makedirs(common.RA + "/states/Core B")
+        for n, at in (("Game.state", 10), ("Game.state.png", 99), ("Game.state1", 5), ("Other.state.auto", 10)):
+            write(d + n, "standard " + n)
+            os.utime(d + n, (at, at))
+        write(common.RA + "/states/Core B/Game.state", "b")
+
+        def ask(game="Game", core=a):
+            q = states.question(game, core)
+            return q and (q["made"], q["now"], [s["slot"] for s in q["states"]], [s["slot"] for s in q["rest"]])
+        post = lambda **body: appapi.app_route("POST", "/app/builds/state", {}, body)[0]
+        self.assertIsNone(ask())
+        self.choose("nightly")
+        self.assertEqual(ask(), ("standard", "nightly", ["0", "1"], []))
+        self.assertEqual(ask("Other"), ("standard", "nightly", ["auto"], []))
+        self.assertIsNone(ask("Gam"))
+        self.assertIsNone(ask("Game", "b_libretro.so"))  # the same in both sets, so nothing changed
+        # A newer one from this build doesn't hide the others, and one that's overwritten is this build's.
+        write(d + "Game.state2", "nightly")
+        write(d + "Game.state1", "nightly too")
+        self.assertEqual((ask()[2], sorted(ask()[3])), (["0"], ["1", "2"]))
+        # Answered: not again for that state, also after other states are made.
+        self.assertEqual(post(core=a, game="Game"), 200)
+        self.assertIsNone(ask())
+        self.assertIsNotNone(ask("Other"))
+        write(d + "Game.state3", "nightly")
+        self.assertIsNone(ask())
+        # Going back for one emulator leaves the choice as it was. Now the nightly ones are the others.
+        self.assertEqual(post(core=a, to="standard"), 200)
+        for _ in range(500):
+            if not emulators.CORE_JOB["running"]:
+                break
+            time.sleep(0.01)
+        self.assertEqual((emulators.builds(), emulators.set_of(a), emulators.outdated("nightly")), ("nightly", "standard", [a]))
+        self.assertEqual((sorted(ask()[2]), ask()[3]), (["1", "2", "3"], ["0"]))
+        post(core=a, game="Game")
+        self.assertIsNone(ask())
+        write(d + "Game.state1", "standard again")
+        self.assertIsNone(ask())
+        self.choose("nightly")
+        self.assertEqual((ask()[2], sorted(ask()[3])), (["1", "0"], ["2", "3"]))  # slot 1 is a new one to ask about
+        self.assertEqual([post(core="../x", to="standard"), post(core=a, to="elsewhere")], [400, 400])
+
+    def test_one_that_doesnt_load_changes_nothing(self):
+        self.bad.add("\x7fELF a2")
+        self.assertEqual(self.choose("nightly")[2], ["a1", "b1"])
+        self.assertEqual(emulators.CORE_JOB["failed"], ["a_libretro.so"])
+        self.assertEqual(emulators.outdated("nightly"), ["a_libretro.so"])
+        self.assertEqual(sorted(os.listdir(self.cores)), ["a_libretro.so", "b_libretro.so"])
+
+    def test_replacing_fails(self):
+        real, so = os.replace, "a_libretro.so"
+
+        def fails(a, b):
+            if b.endswith("/" + so):
+                raise OSError("no space left")
+            real(a, b)
+        self.addCleanup(setattr, os, "replace", real)
+        for _ in range(2):  # also when it goes wrong again
+            os.replace = fails
+            self.assertEqual(self.choose("nightly")[2][0], "a1")
+            os.replace = real
+            self.assertEqual((emulators.CORE_JOB["failed"], emulators.set_of(so)), ([so], "standard"))
+            self.assertEqual(emulators.builds_info()["others"], 0)  # the old one is still Parlorcade's
+            self.assertEqual(emulators.outdated("nightly"), [so])
+        self.assertEqual(self.choose("nightly"), (200, 1, ["a2", "b1"]))
+        self.assertEqual((emulators.set_of(so), emulators.outdated("nightly")), ("nightly", []))
+
+    def test_without_the_list(self):
+        real = emulators.build_list
+
+        def no_list(which):
+            raise OSError("no answer")
+        self.addCleanup(setattr, emulators, "build_list", real)
+        emulators.build_list = no_list
+        emulators.install_cores(["a_libretro.so"], "nightly")
+        emulators.build_list = real
+        self.assertEqual((read(self.cores + "/a_libretro.so")[-2:], emulators.set_of("a_libretro.so")), ("a2", "nightly"))
+        self.assertIn("a_libretro.so", emulators.outdated("nightly"))  # it can't tell how new that one is
+
+    def test_the_owners_emulators_stay(self):
+        write(self.cores + "/a_libretro.so", "\x7fELF mine")
+        self.assertEqual(self.choose("nightly"), (200, 1, ["ne", "b1"]))
+        i = emulators.builds_info()
+        self.assertEqual((i["installed"], i["others"]), (1, 1))
+
+    def test_from_before_there_were_notes(self):
+        a = firmware.load_added()
+        for m in a["cores"].values():
+            del m["build"]
+        write(firmware.ADDED, json.dumps(a))
+        self.assertEqual([len(emulators.outdated(w)) for w in emulators.BUILDS], [2, 2])  # it can't tell, so it offers them
+        self.assertEqual(self.choose("standard"), (200, 2, ["a1", "b1"]))
+        self.assertEqual(emulators.outdated("standard"), [])
+
+    def test_refused(self):
+        self.assertEqual(self.choose("https://elsewhere/")[0], 400)
+        playing.retroarch_started = lambda: 1
+        self.assertEqual(self.choose("nightly")[0], 409)
+        playing.retroarch_started = lambda: None
+
+        def down(*a, **k):
+            raise OSError("down")
+        urllib.request.urlopen = down
+        emulators._lists.clear()
+        self.assertEqual(self.choose("nightly"), (502, None, ["a1", "b1"]))
+        self.assertEqual(emulators.builds(), "standard")
+        self.assertEqual(emulators.builds_info()["sets"]["nightly"], {"error": True})
 
 
 class Games(Storage):
@@ -207,7 +381,7 @@ class Games(Storage):
         self.assertEqual(self.install([b"y" * 90, b""], size=90)[0], "failed")  # nor replaced
         for kind, top in (("bios", firmware.SYSTEM), ("cores", os.path.join(common.RA, "cores"))):
             f = self.file(top, "f.bin", text="ours")
-            firmware.note_added(kind, "f.bin", common.mark(f))
+            firmware.note_added(kind, "f.bin", common.mark(f), f)
             st = os.stat(f)
             write(f, "mine")
             os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
@@ -374,13 +548,13 @@ class Games(Storage):
         from parts import removal
         for kind, top in (("bios", firmware.SYSTEM), ("cores", os.path.join(common.RA, "cores"))):
             for n in ("a", "b", "c"):
-                firmware.note_added(kind, n, common.mark(self.file(top, n, text=n * 9)))
+                firmware.note_added(kind, n, common.mark(self.file(top, n, text=n * 9)), os.path.join(top, n))
             write(os.path.join(top, "b"), "another")
             write(os.path.join(top, "c"), "C" * 9)
             os.utime(os.path.join(top, "c"), (1, 1))
             removal.delete_added(kind)
             self.assertEqual(sorted(os.listdir(top)), ["b", "c"])
-        firmware.note_added("bios", "b", {"size": 9, "mtime": 1, "sha256": ""})
+        firmware.note_added("bios", "b", {"size": 9, "mtime": 1, "sha256": ""}, os.path.join(firmware.SYSTEM, "b"))
         self.assertTrue(firmware.theirs("b"))
 
     def test_moving_keeps_what_is_ours(self):
@@ -488,7 +662,7 @@ class Games(Storage):
             installs.drop_playlist_entry(self.NES, os.path.join(self.root, "nes", "G.nes"))
             installs.remove_game("nes/G.nes", t["games"].pop("nes/G.nes"))
             installs.save_tracked(t)
-            firmware.note_added("art", rel, common.mark(self.file(art.THUMBS, rel)))
+            firmware.note_added("art", rel, common.mark(self.file(art.THUMBS, rel)), os.path.join(art.THUMBS, rel))
         art.sync_thumbnails = sync
         self.install([b"x" * 100, b""])
         self.assertEqual((drives.files_in(art.THUMBS), firmware.load_added()["art"]), ([], {}))

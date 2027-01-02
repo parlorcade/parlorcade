@@ -78,6 +78,7 @@ They're plain scripts without a bundler, loaded one after another by `index.html
 | `relay.py` | The HTTP server: the app's requests, and Cloud Sync passed on to RomM |
 | `leftout.py` | Stand-ins for two Python modules that webOS 8 lacks and `relay.py` needs |
 | `saves.py` | Sending new saves to RomM when RetroArch has closed |
+| `states.py` | Which set of emulators, standard or nightly, each save state was made with |
 | `aside.py` | Whose saves are on the TV, and the ones set aside for other accounts |
 | `removal.py` | Remove Parlorcade |
 

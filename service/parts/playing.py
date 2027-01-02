@@ -4,7 +4,7 @@
 import json, os, re, signal, threading, time
 import urllib.parse, urllib.request
 
-from . import achievements, common, conflicts, installs, launching, netplay, saves
+from . import achievements, common, conflicts, installs, launching, netplay, saves, states
 
 
 def retroarch_started():
@@ -277,8 +277,8 @@ def now_playing_loop():
 
 
 def launch_game(path, core, net=None, ask=False):
-    """net: more arguments for RetroArch. ask: raise conflicts.Undecided if the
-    owner has to choose a save first."""
+    """net: more arguments for RetroArch. ask: raise conflicts.Undecided or
+    states.OtherBuild if the owner has to choose something first."""
     game = os.path.splitext(os.path.basename(path))[0]
     # webOS only brings a RetroArch that's open to the front, so ask it to quit
     # first (SIGTERM lets it write save RAM), then start it on the game.
@@ -294,6 +294,8 @@ def launch_game(path, core, net=None, ask=False):
         achievements.read_unlocks()  # the last game's, before its log is replaced
         if saves.fetch_saves(game) and ask and (q := conflicts.questions(game, os.path.basename(core))):
             raise conflicts.Undecided(q[0])
+        if ask and (q := states.question(game, os.path.basename(core))):
+            raise states.OtherBuild(q)
     core = os.path.join(common.RA, "cores", os.path.basename(core))
     if not os.path.isfile(core):
         raise RuntimeError("The emulator for this game isn't on the TV.")
