@@ -196,7 +196,7 @@ class Notes(unittest.TestCase):
             (common, "LAST_ROOTS", None, {"U": "/x"}, drives.relocate_playlists, True),
             (installs, "TRACKED", installs.load_tracked, {"games": {"a": {"rom_id": 1}}, "unfinished": {}},
              lambda: installs.save_tracked(installs.load_tracked()), True),
-            (firmware, "ADDED", firmware.load_added, {"cores": {"a": [1]}, "bios": {}, "art": {}}, lambda: firmware.note_added("bios", "b", [2]), True),
+            (firmware, "ADDED", firmware.load_added, {"cores": {"a": [1]}, "bios": {}, "art": {}}, lambda: firmware.note_added("bios", "b", {"size": 2}, "/nowhere"), True),
             (playing, "PLAY", playing.load_play, {"current": None, "pending": [], "totals": {"1": {"ms": 5}}},
              lambda: playing.play_tick(1, 1000, "x"), True),
             (achievements, "CHEEVOS", achievements.cheevos_load, {"username": "u", "token": "t"}, None, False),

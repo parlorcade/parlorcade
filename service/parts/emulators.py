@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Parlorcade contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Which emulator (libretro core) plays which RomM system, and downloading them."""
-import json, os, re, time, zlib
+import os, re, time, zlib
 import urllib.request
 
 from . import common, conflicts, firmware, installs, netplay, states
@@ -110,7 +110,6 @@ CORES = {
 # updater uses: nightly builds too, but picked now and then. Neither keeps older ones.
 BUILDS = {"standard": "https://retroarch-cores.webosbrew.org/armv7a/",
           "nightly": "https://buildbot.libretro.com/nightly/webos/armv7a/latest/"}
-BUILD_NOTES = os.path.join(common.BASE, "cores.json")  # {core: which build of it is here}
 CORE_MAX = 256 << 20  # bytes; the largest is about a tenth of this
 CORE_JOB = {"running": False, "done": 0, "total": 0, "current": None, "failed": []}
 
@@ -214,29 +213,24 @@ def build_list(which):
     return known
 
 
-def build_notes():
-    return common.load_notes(BUILD_NOTES, keep=False)
+def build_of(so, added=None):
+    """[set, date, checksum] of an emulator we put on the TV, as its list had it.
+    [None] if there's no record of that, None if it isn't ours."""
+    m = common.which_mark(os.path.join(common.RA, "cores", so), (added or firmware.load_added()["cores"]).get(so), quick=True)
+    return m and m.get("build", [None])
 
 
 def set_of(so):
     """The set an emulator on the TV is from. RetroArch's updater, which may have replaced it, gets standard ones."""
-    path = os.path.join(common.RA, "cores", so)
-    ours = common.is_ours(path, firmware.load_added()["cores"].get(so), quick=True)
-    return build_notes().get(so, ["standard"])[0] if ours else "standard"
+    return (build_of(so) or [None])[0] or "standard"
 
 
 def outdated(which):
     """The emulators on the TV that aren't a set's latest. Ones that didn't
     come from Parlorcade aren't ours to replace."""
-    latest, notes, added, out = build_list(which), build_notes(), firmware.load_added()["cores"], []
-    for so in installed_cores():
-        path = os.path.join(common.RA, "cores", so)
-        if so not in latest or not common.is_ours(path, added.get(so), quick=True):
-            continue
-        # Ones from before there were notes count too: the file's date may be from a move to another drive.
-        if notes.get(so) != [which] + latest[so]:
-            out.append(so)
-    return out
+    latest, added = build_list(which), firmware.load_added()["cores"]
+    # Ones without a record count too: the file's date may be from a move to another drive.
+    return [so for so in installed_cores() if so in latest and build_of(so, added) not in (None, [which] + latest[so])]
 
 
 def builds_info():
@@ -279,9 +273,13 @@ def install_cores(names, which=None):
                     latest = build_list(which).get(so)
                 except (OSError, ValueError):
                     latest = None  # it only says how new the file is
+                build = [which] + (latest or [None, None])
                 if common.PREVIEW:
                     time.sleep(0.4)  # pretend
-                elif not (latest and same_file(dst, latest[1])):
+                elif latest and same_file(dst, latest[1]):
+                    if here := common.which_mark(dst, firmware.load_added()["cores"].get(so)):
+                        firmware.note_added("cores", so, dict(here, build=build), dst)
+                else:
                     req = urllib.request.Request(BUILDS[which] + so + ".zip", headers={"User-Agent": common.UA})
                     with urllib.request.urlopen(req, timeout=120) as r:
                         if not r.geturl().startswith("https://"):  # these are programs
@@ -298,14 +296,14 @@ def install_cores(names, which=None):
                                 with open(dst + ".part", "rb") as f:
                                     if f.read(4) != b"\x7fELF":
                                         raise ValueError("it isn't a program")
-                                mark = common.mark(dst + ".part")
+                                mark = dict(common.mark(dst + ".part"), build=build)
                             if os.path.lexists(dst) and not common.is_ours(dst, firmware.load_added()["cores"].get(so)):
                                 raise ValueError("one that isn't Parlorcade's is there already, so that one stays")
                             if os.path.lexists(dst) and not netplay.core_loads(dst + ".part") and netplay.core_loads(dst):
                                 raise ValueError("the new one doesn't load on this TV, so the one that was there stays")
                             if so in folders and os.path.lexists(dst) and set_of(so) != which and not common.is_ours(dst, mark):
                                 states.note(so, folders[so], set_of(so))
-                            firmware.note_added("cores", so, mark)
+                            firmware.note_added("cores", so, mark, dst)
                             with common.as_retroarch():
                                 os.replace(dst + ".part", dst)
                         finally:
@@ -313,8 +311,6 @@ def install_cores(names, which=None):
                                 for p in (dst + ".zip", dst + ".part"):
                                     if os.path.lexists(p):
                                         os.remove(p)
-                if latest and not common.PREVIEW:
-                    common.write_private(BUILD_NOTES, json.dumps(dict(build_notes(), **{so: [which] + latest})))
             except Exception as e:
                 CORE_JOB["failed"].append(so)
                 common.log(f"core {so}: {e}")

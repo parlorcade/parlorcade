@@ -20,11 +20,16 @@ def load_added():
     return {k: a.get(k, {}) for k in kinds}
 
 
-def note_added(kind, name, mark):
-    """Call just before a new file gets its real name. If the power goes in
-    between, a file someone else puts there later doesn't fit the mark."""
+def note_added(kind, name, mark, path):
+    """Call just before a new file gets its real name, path. If that fails or the
+    power goes, the one it would have replaced is still known as ours by "was",
+    and a file someone else puts there later fits neither."""
     with ADDED_LOCK:
         a = load_added()
+        here = common.which_mark(path, a[kind].get(name))
+        mark = {k: v for k, v in mark.items() if k != "was"}
+        if here and here["sha256"] != mark["sha256"]:
+            mark["was"] = {k: v for k, v in here.items() if k != "was"}
         a[kind][name] = mark
         common.write_private(ADDED, json.dumps(a, indent=1))
 
@@ -86,7 +91,7 @@ def unpack_bundle(path):
                         while chunk := src.read(1 << 20):
                             out.write(chunk)
                     mark = common.mark(dest + ".part")
-                note_added("bios", "/".join(rel), mark)
+                note_added("bios", "/".join(rel), mark, dest)
                 with common.as_retroarch():
                     os.replace(dest + ".part", dest)
                 n += 1
@@ -147,7 +152,7 @@ def sync_firmware(token, platform_id, slug, force=False):
             with common.as_retroarch():
                 os.makedirs(d, exist_ok=True)
                 mark = common.save_to(resp, dest + ".part", BIOS_MAX, f["file_size_bytes"])
-            note_added("bios", rel, mark)
+            note_added("bios", rel, mark, dest)
             with common.as_retroarch():
                 os.replace(dest + ".part", dest)
         except (OSError, ValueError) as e:

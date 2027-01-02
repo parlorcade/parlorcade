@@ -322,7 +322,7 @@ for _ in range(60):
     time.sleep(1)
 if not os.path.exists(CORE):
     put(CORE, "core")
-    code = f"import sys; sys.path.insert(0, {BASE!r}); from parts import common, firmware; firmware.note_added('cores', 'mgba_libretro.so', common.mark({CORE!r}))"
+    code = f"import sys; sys.path.insert(0, {BASE!r}); from parts import common, firmware; firmware.note_added('cores', 'mgba_libretro.so', common.mark({CORE!r}), {CORE!r})"
     subprocess.run([sys.executable, "-c", code], check=True)
 ok(list(json.loads(read(BASE + "/added.json"))["cores"]) == ["mgba_libretro.so"], "the emulator is recorded")
 if WHAT != "again":

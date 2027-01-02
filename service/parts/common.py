@@ -354,19 +354,27 @@ def mark(path, sha=None):
     return {"size": os.path.getsize(path), "sha256": sha or sha256_of(path)}
 
 
+def which_mark(path, m, quick=False):
+    """The mark the file at path has: m, or m["was"], that of the one it
+    replaces (see firmware.note_added). None if it's neither."""
+    try:
+        st = os.lstat(path)
+        fit = [x for x in (m, m.get("was")) if x and x["size"] == st.st_size] if m and stat.S_ISREG(st.st_mode) else []
+        if quick and len(fit) == 1:
+            return fit[0]
+        sha = fit and sha256_of(path)
+        return next((x for x in fit if x["sha256"] == sha), None)
+    except OSError:
+        return None
+
+
 def is_ours(path, m, quick=False):
     """Is the file at path still the one with mark m? If not, someone put
     another in its place, and that one is theirs: not to be deleted or replaced.
 
     quick: go by the size, without reading it all. Only for a list on the
     screen or a note of what's there, never before deleting or replacing."""
-    try:
-        st = os.lstat(path)
-        if not m or not stat.S_ISREG(st.st_mode) or st.st_size != m["size"]:
-            return False
-        return quick or sha256_of(path) == m["sha256"]
-    except OSError:
-        return False
+    return which_mark(path, m, quick) is not None
 
 
 def stamp(path):

@@ -61,7 +61,7 @@ class Builds(unittest.TestCase):
             r.geturl, r.headers = lambda: url, {}
             return r
         for o, k, v in ((common, "RA", d), (common, "PREVIEW", False), (common, "CONFIG", d + "/config.json"),
-                        (firmware, "ADDED", d + "/added.json"), (emulators, "BUILD_NOTES", d + "/cores.json"),
+                        (firmware, "ADDED", d + "/added.json"),
                         (emulators, "_lists", {}), (urllib.request, "urlopen", urlopen), (playing, "retroarch_started", lambda: None),
                         (emulators.netplay, "core_loads", lambda p: read(p) not in self.bad)):
             self.addCleanup(setattr, o, k, getattr(o, k))
@@ -146,6 +146,36 @@ class Builds(unittest.TestCase):
         self.assertEqual(emulators.outdated("nightly"), ["a_libretro.so"])
         self.assertEqual(sorted(os.listdir(self.cores)), ["a_libretro.so", "b_libretro.so"])
 
+    def test_replacing_fails(self):
+        real, so = os.replace, "a_libretro.so"
+
+        def fails(a, b):
+            if b.endswith("/" + so):
+                raise OSError("no space left")
+            real(a, b)
+        self.addCleanup(setattr, os, "replace", real)
+        for _ in range(2):  # also when it goes wrong again
+            os.replace = fails
+            self.assertEqual(self.choose("nightly")[2][0], "a1")
+            os.replace = real
+            self.assertEqual((emulators.CORE_JOB["failed"], emulators.set_of(so)), ([so], "standard"))
+            self.assertEqual(emulators.builds_info()["others"], 0)  # the old one is still Parlorcade's
+            self.assertEqual(emulators.outdated("nightly"), [so])
+        self.assertEqual(self.choose("nightly"), (200, 1, ["a2", "b1"]))
+        self.assertEqual((emulators.set_of(so), emulators.outdated("nightly")), ("nightly", []))
+
+    def test_without_the_list(self):
+        real = emulators.build_list
+
+        def no_list(which):
+            raise OSError("no answer")
+        self.addCleanup(setattr, emulators, "build_list", real)
+        emulators.build_list = no_list
+        emulators.install_cores(["a_libretro.so"], "nightly")
+        emulators.build_list = real
+        self.assertEqual((read(self.cores + "/a_libretro.so")[-2:], emulators.set_of("a_libretro.so")), ("a2", "nightly"))
+        self.assertIn("a_libretro.so", emulators.outdated("nightly"))  # it can't tell how new that one is
+
     def test_the_owners_emulators_stay(self):
         write(self.cores + "/a_libretro.so", "\x7fELF mine")
         self.assertEqual(self.choose("nightly"), (200, 1, ["ne", "b1"]))
@@ -153,7 +183,10 @@ class Builds(unittest.TestCase):
         self.assertEqual((i["installed"], i["others"]), (1, 1))
 
     def test_from_before_there_were_notes(self):
-        os.remove(emulators.BUILD_NOTES)
+        a = firmware.load_added()
+        for m in a["cores"].values():
+            del m["build"]
+        write(firmware.ADDED, json.dumps(a))
         self.assertEqual([len(emulators.outdated(w)) for w in emulators.BUILDS], [2, 2])  # it can't tell, so it offers them
         self.assertEqual(self.choose("standard"), (200, 2, ["a1", "b1"]))
         self.assertEqual(emulators.outdated("standard"), [])
@@ -348,7 +381,7 @@ class Games(Storage):
         self.assertEqual(self.install([b"y" * 90, b""], size=90)[0], "failed")  # nor replaced
         for kind, top in (("bios", firmware.SYSTEM), ("cores", os.path.join(common.RA, "cores"))):
             f = self.file(top, "f.bin", text="ours")
-            firmware.note_added(kind, "f.bin", common.mark(f))
+            firmware.note_added(kind, "f.bin", common.mark(f), f)
             st = os.stat(f)
             write(f, "mine")
             os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
@@ -515,13 +548,13 @@ class Games(Storage):
         from parts import removal
         for kind, top in (("bios", firmware.SYSTEM), ("cores", os.path.join(common.RA, "cores"))):
             for n in ("a", "b", "c"):
-                firmware.note_added(kind, n, common.mark(self.file(top, n, text=n * 9)))
+                firmware.note_added(kind, n, common.mark(self.file(top, n, text=n * 9)), os.path.join(top, n))
             write(os.path.join(top, "b"), "another")
             write(os.path.join(top, "c"), "C" * 9)
             os.utime(os.path.join(top, "c"), (1, 1))
             removal.delete_added(kind)
             self.assertEqual(sorted(os.listdir(top)), ["b", "c"])
-        firmware.note_added("bios", "b", {"size": 9, "mtime": 1, "sha256": ""})
+        firmware.note_added("bios", "b", {"size": 9, "mtime": 1, "sha256": ""}, os.path.join(firmware.SYSTEM, "b"))
         self.assertTrue(firmware.theirs("b"))
 
     def test_moving_keeps_what_is_ours(self):
@@ -629,7 +662,7 @@ class Games(Storage):
             installs.drop_playlist_entry(self.NES, os.path.join(self.root, "nes", "G.nes"))
             installs.remove_game("nes/G.nes", t["games"].pop("nes/G.nes"))
             installs.save_tracked(t)
-            firmware.note_added("art", rel, common.mark(self.file(art.THUMBS, rel)))
+            firmware.note_added("art", rel, common.mark(self.file(art.THUMBS, rel)), os.path.join(art.THUMBS, rel))
         art.sync_thumbnails = sync
         self.install([b"x" * 100, b""])
         self.assertEqual((drives.files_in(art.THUMBS), firmware.load_added()["art"]), ([], {}))
