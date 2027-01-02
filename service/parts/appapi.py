@@ -326,11 +326,11 @@ def change_builds(ask):
 
 @route("POST", "/app/builds/state", paired=False)
 def choose_build(ask):
-    """Before a game with a state from the other set: bring that one emulator
-    back from there (to: its set), or play anyway."""
+    """Before a game with states from the other set: bring that one emulator
+    back from there (to: its set). Without to: play with the one that's here."""
     to, core = ask.body.get("to"), ask.body.get("core")
     if to is None:
-        states.play_anyway(ask.body)
+        states.answered(str(ask.body.get("game")), str(core))
         return 200, {"ok": True}
     if to not in emulators.BUILDS or core not in emulators.installed_cores():
         return 400, {"error": "There's no such emulator"}

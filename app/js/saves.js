@@ -122,7 +122,7 @@ function confirmDelete(all, sets, pick) {
 }
 
 // Start a game. If its save differs from RomM's, ask which to keep first, and
-// if its save state is from another build of its emulator, which build to use.
+// if it has save states from another build of its emulator, which build to use.
 function startGame(r, failed) {
   toast("Starting " + r.name + "…");
   api("/launch", { rom_id: r.id }).catch(function (e) {
@@ -149,6 +149,10 @@ function askBuild(q, done) {
   state.conflictBack = function () { done(false); };
   placeRail();
   var set = { standard: "Standard", nightly: "Nightly" }, made = set[q.made], now = set[q.now], name = coreName(q.core);
+  var slot = function (s) { return s.slot === "auto" ? "the automatic one" : "slot " + s.slot; };
+  var those = function (list) { return list.map(slot).join(", ").replace(/, ([^,]*)$/, " and $1"); };
+  var one = q.states.length === 1;
+  var play = function () { return api("/builds/state", { core: q.core, game: q.game }); };
   var list = el("div", "looks"), busy = false;
   var say = function (text) { if (state.setupStep === "conflict") $("s-msg").textContent = text; };
   var option = function (title, text, start) {
@@ -170,14 +174,15 @@ function askBuild(q, done) {
       if (i.cores.job.failed.length) throw new Error("Couldn’t get the " + made + " build. Nothing was changed.");
     });
   };
-  option("Go back to " + made, "Downloads the " + made + " build of " + name + ", where the state should load. Your other emulators stay as they are.",
-    function () { return api("/builds/state", { core: q.core, to: q.made }).then(finished); });
-  option("Play with " + now, "The state may not load. Saves you made inside the game work either way.",
-    function () { return api("/builds/state", { core: q.core, state: q.state }); });
+  option("Go back to " + made, "Downloads the " + made + " build of " + name + ", where " + those(q.states) + " should load." +
+    (q.rest.length ? " But " + those(q.rest) + " may not." : "") + " Your other emulators stay as they are.",
+    function () { return api("/builds/state", { core: q.core, to: q.made }).then(finished).then(play); });
+  option("Play with " + now, those(q.states).replace(/^./, function (c) { return c.toUpperCase(); }) + " may not load. Saves you made inside the game work either way.", play);
   setupFrame(null, "Which build do you want to play with?", [
-    el("p", "lead", "The latest save state for " + q.game + " was made with the " + made + " build of " + name + ", and this TV now has the " + now + " one."),
+    el("p", "lead", (one ? "A save state" : "Some save states") + " for " + q.game + (one ? " was" : " were") + " made with the " + made + " build of " + name + ", and this TV now has the " + now + " one: " +
+      q.states.map(function (s) { return slot(s) + " (" + when(s.at) + ")"; }).join(", ") + "."),
     list,
-    el("p", "small", "To move on to " + now + " without losing your place: go back to " + made + ", load the state, and save inside the game. " +
+    el("p", "small", "To move on to " + now + " without losing your place: go back to " + made + ", load " + (one ? "the state" : "a state") + ", and save inside the game. " +
       "Then update the emulator under This TV → Emulator builds.")
   ], []);
 }

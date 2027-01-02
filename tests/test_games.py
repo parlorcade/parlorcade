@@ -95,7 +95,6 @@ class Builds(unittest.TestCase):
         conflicts.cores = lambda: {a: "Core A", "b_libretro.so": "Core B"}
         self.addCleanup(setattr, states, "NOTES", states.NOTES)
         states.NOTES = common.RA + "/state-builds.json"
-        states.ANYWAY.clear()
         d = common.RA + "/states/Core A/"
         os.makedirs(d)
         os.makedirs(common.RA + "/states/Core B")
@@ -103,38 +102,41 @@ class Builds(unittest.TestCase):
             write(d + n, "standard " + n)
             os.utime(d + n, (at, at))
         write(common.RA + "/states/Core B/Game.state", "b")
-        ask = lambda game="Game", core=a: (q := states.question(game, core)) and (q["made"], q["now"], os.path.basename(q["state"]))
+
+        def ask(game="Game", core=a):
+            q = states.question(game, core)
+            return q and (q["made"], q["now"], [s["slot"] for s in q["states"]], [s["slot"] for s in q["rest"]])
+        post = lambda **body: appapi.app_route("POST", "/app/builds/state", {}, body)[0]
         self.assertIsNone(ask())
         self.choose("nightly")
-        self.assertEqual(ask(), ("standard", "nightly", "Game.state"))
-        self.assertEqual(ask("Other"), ("standard", "nightly", "Other.state.auto"))
+        self.assertEqual(ask(), ("standard", "nightly", ["0", "1"], []))
+        self.assertEqual(ask("Other"), ("standard", "nightly", ["auto"], []))
         self.assertIsNone(ask("Gam"))
         self.assertIsNone(ask("Game", "b_libretro.so"))  # the same in both sets, so nothing changed
-        # A newer one from this build: that's the one to go by.
+        # A newer one from this build doesn't hide the others, and one that's overwritten is this build's.
         write(d + "Game.state2", "nightly")
+        write(d + "Game.state1", "nightly too")
+        self.assertEqual((ask()[2], sorted(ask()[3])), (["0"], ["1", "2"]))
+        # Answered: not again for that state, also after other states are made.
+        self.assertEqual(post(core=a, game="Game"), 200)
         self.assertIsNone(ask())
-        # Back to standard: what was made there is at home again, the new one isn't.
-        self.choose("standard")
-        self.assertEqual(ask(), ("nightly", "standard", "Game.state2"))
-        os.remove(d + "Game.state2")
+        self.assertIsNotNone(ask("Other"))
+        write(d + "Game.state3", "nightly")
         self.assertIsNone(ask())
-        self.choose("nightly")
-        self.assertEqual(ask()[2], "Game.state")
-        # Play anyway: not asked again, until the state is another one.
-        post = lambda **body: appapi.app_route("POST", "/app/builds/state", {}, body)[0]
-        self.assertEqual(post(core=a, state=states.question("Game", a)["state"]), 200)
-        self.assertIsNone(ask())
-        write(d + "Game.state", "nightly now")
-        states.ANYWAY.clear()
-        self.assertIsNone(ask())
-        # Going back for one emulator leaves the choice as it was.
+        # Going back for one emulator leaves the choice as it was. Now the nightly ones are the others.
         self.assertEqual(post(core=a, to="standard"), 200)
         for _ in range(500):
             if not emulators.CORE_JOB["running"]:
                 break
             time.sleep(0.01)
         self.assertEqual((emulators.builds(), emulators.set_of(a), emulators.outdated("nightly")), ("nightly", "standard", [a]))
-        self.assertEqual(ask(), ("nightly", "standard", "Game.state"))
+        self.assertEqual((sorted(ask()[2]), ask()[3]), (["1", "2", "3"], ["0"]))
+        post(core=a, game="Game")
+        self.assertIsNone(ask())
+        write(d + "Game.state1", "standard again")
+        self.assertIsNone(ask())
+        self.choose("nightly")
+        self.assertEqual((ask()[2], sorted(ask()[3])), (["1", "0"], ["2", "3"]))  # slot 1 is a new one to ask about
         self.assertEqual([post(core="../x", to="standard"), post(core=a, to="elsewhere")], [400, 400])
 
     def test_one_that_doesnt_load_changes_nothing(self):

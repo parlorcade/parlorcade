@@ -5,14 +5,14 @@
 A state is a copy of the emulator's memory, so another build may not load it,
 and nothing in the file says which build it was. So the ones that are here are
 noted just before their emulator is replaced by one from the other set, and the
-app asks when a game with such a state is started. Builds within a set aren't
-told apart. A state from another device is taken for one of the set in use."""
-import json, os
+app asks when a game with such a state in any slot is started, once for each
+state. Builds within a set aren't told apart. A state from another device is
+taken for one of the set in use."""
+import json, os, re
 
-from . import common, emulators, saves
+from . import common, emulators, playing, saves
 
-NOTES = os.path.join(common.BASE, "state-builds.json")  # {path: [checksum, set, core file]}
-ANYWAY = set()  # (path, checksum, set in use) the owner plays with all the same, until the service restarts
+NOTES = os.path.join(common.BASE, "state-builds.json")  # {path: [checksum, set, core file]}, and True at the end once the owner has answered
 
 
 class OtherBuild(Exception):
@@ -23,7 +23,7 @@ class OtherBuild(Exception):
 
 
 def load():
-    return common.load_notes(NOTES, lambda d: all(isinstance(v, list) and len(v) == 3 for v in d.values()), keep=False)
+    return common.load_notes(NOTES, lambda d: all(isinstance(v, list) and len(v) in (3, 4) for v in d.values()), keep=False)
 
 
 def checksum(path):
@@ -49,33 +49,39 @@ def note(core, folder, which):
     common.write_private(NOTES, json.dumps(notes, indent=1))
 
 
-def question(game, core):
-    """What to ask before this game starts in this core file, or None. Its
-    newest state decides: older ones may be from before the last switch."""
-    notes = {p: v for p, v in load().items() if v[2] == core and saves.title(os.path.basename(p)) == game}
-    if not notes:
-        return None
-    newest, when = None, 0
-    folders = {os.path.dirname(p) for p in notes}
+def slots(game, core, notes):
+    """{path: (slot, when)} of the game's states, where this core's noted ones are."""
+    out = {}
     with common.as_retroarch():
-        for d in folders:
+        for d in {os.path.dirname(p) for p, v in notes.items() if v[2] == core}:
             top = os.path.join(common.RA, d)
             for n in os.listdir(top) if os.path.isdir(top) else ():
-                p = os.path.join(d, n)
-                if ".state" in n and not n.endswith(".png") and saves.title(n) == game:
-                    at = os.stat(os.path.join(common.RA, p)).st_mtime
-                    if at >= when:
-                        newest, when = p, at
-    if newest not in notes:
-        return None
-    (was, made, _), now = notes[newest], emulators.set_of(core)
-    if made == now or (newest, was, now) in ANYWAY or checksum(newest) != was:
-        return None
-    return {"game": game, "core": core, "made": made, "now": now, "state": newest}
+                slot = re.search(r"\.state(\d*|\.auto)$", n)
+                if slot and saves.title(n) == game:
+                    out[f"{d}/{n}"] = (slot.group(1).strip(".") or "0", os.stat(os.path.join(top, n)).st_mtime)
+    return out
 
 
-def play_anyway(q):
-    """Don't ask about this state again for now."""
-    path, now = str(q.get("state")), emulators.set_of(str(q.get("core")))
-    if path in (notes := load()):
-        ANYWAY.add((path, notes[path][0], now))
+def others(game, core, notes):
+    """The game's states that are from the set that's not in use, and all of them."""
+    now, here = emulators.set_of(core), slots(game, core, notes)
+    return [p for p in here if p in notes and notes[p][1] != now and checksum(p) == notes[p][0]], here
+
+
+def question(game, core):
+    """What to ask before this game starts in this core file, or None."""
+    notes = load()
+    other, here = others(game, core, notes)
+    if all(len(notes[p]) > 3 for p in other):
+        return None
+    shown = lambda paths: [{"slot": here[p][0], "at": playing.iso(here[p][1])} for p in sorted(paths, key=lambda p: -here[p][1])]
+    return {"game": game, "core": core, "made": notes[other[0]][1], "now": emulators.set_of(core),
+            "states": shown(other), "rest": shown(set(here) - set(other))}
+
+
+def answered(game, core):
+    """Don't ask about these states again."""
+    notes = load()
+    for p in others(game, core, notes)[0]:
+        notes[p] = notes[p][:3] + [True]
+    common.write_private(NOTES, json.dumps(notes, indent=1))
