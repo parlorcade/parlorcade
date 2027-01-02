@@ -64,7 +64,11 @@ Both only have the latest build of each emulator, so Parlorcade can't go back to
 
 **Updating emulators inside RetroArch always gets webosbrew's,** whatever you chose in Parlorcade. An emulator updated that way isn't Parlorcade's any more, so switching sets leaves it alone. To have Parlorcade manage it again, delete it in RetroArch and install a game for it.
 
-In-game saves work in both. A save state may not load in another build of its emulator, and online play needs the same build on both devices.
+In-game saves work in both. Online play needs the same build on both devices.
+
+**Save states** are copies of an emulator's memory, so one made with a build from one set may not load in the other's. The file doesn't say which build made it. So when an emulator is replaced by a different one from the other set, the service notes which set its states on this TV are from (`state-builds.json`). If a game's newest state is from the other set, Parlorcade asks before starting it: go back to the other build of that one emulator, or play anyway. To move on to the new build without losing your place, go back, load the state, save inside the game, and update the emulator under **Emulator builds**.
+
+It only tells the two sets apart, not newer and older builds within one. It can't tell for states that were made on another device, and doesn't ask about those.
 
 ## Playing
 

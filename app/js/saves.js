@@ -121,14 +121,15 @@ function confirmDelete(all, sets, pick) {
   })]);
 }
 
-// Start a game. If its save differs from RomM's, ask which to keep first.
+// Start a game. If its save differs from RomM's, ask which to keep first, and
+// if its save state is from another build of its emulator, which build to use.
 function startGame(r, failed) {
   toast("Starting " + r.name + "…");
   api("/launch", { rom_id: r.id }).catch(function (e) {
-    if (!(e.data && e.data.conflict)) return failed(e.message);
+    if (!(e.data && (e.data.conflict || e.data.build))) return failed(e.message);
     var from = document.activeElement, onPage = !$("detail").hidden;
     $("toast").hidden = true;
-    askConflict(e.data.conflict, true, function (chosen) {
+    var done = function (chosen) {
       state.setupStep = null;
       $("setup").hidden = true;
       $("main").hidden = false;
@@ -136,8 +137,49 @@ function startGame(r, failed) {
       placeRail();
       focus(from === document.body ? $("resume") : from);
       if (chosen) startGame(r, failed);  // it may have another one
-    });
+    };
+    if (e.data.conflict) askConflict(e.data.conflict, true, done); else askBuild(e.data.build, done);
   });
+}
+
+// done(true) once chosen, done(false) on Back.
+function askBuild(q, done) {
+  setupScreen();
+  state.setupStep = "conflict";
+  state.conflictBack = function () { done(false); };
+  placeRail();
+  var set = { standard: "Standard", nightly: "Nightly" }, made = set[q.made], now = set[q.now], name = coreName(q.core);
+  var list = el("div", "looks"), busy = false;
+  var say = function (text) { if (state.setupStep === "conflict") $("s-msg").textContent = text; };
+  var option = function (title, text, start) {
+    var b = el("button", "look f");
+    b.appendChild(el("strong", "", title));
+    b.appendChild(el("span", "", text));
+    b.addEventListener("click", function () {
+      if (busy) return;
+      busy = true;
+      say("One moment…");
+      start().then(function () { if (state.setupStep === "conflict") done(true); })
+        .catch(function (e) { busy = false; say(e.message); });
+    });
+    list.appendChild(b);
+  };
+  var finished = function () {
+    return api("/setup").then(function (i) {
+      if (i.cores.job.running) return new Promise(function (ok) { setTimeout(ok, 700); }).then(finished);
+      if (i.cores.job.failed.length) throw new Error("Couldn’t get the " + made + " build. Nothing was changed.");
+    });
+  };
+  option("Go back to " + made, "Downloads the " + made + " build of " + name + ", where the state should load. Your other emulators stay as they are.",
+    function () { return api("/builds/state", { core: q.core, to: q.made }).then(finished); });
+  option("Play with " + now, "The state may not load. Saves you made inside the game work either way.",
+    function () { return api("/builds/state", { core: q.core, state: q.state }); });
+  setupFrame(null, "Which build do you want to play with?", [
+    el("p", "lead", "The latest save state for " + q.game + " was made with the " + made + " build of " + name + ", and this TV now has the " + now + " one."),
+    list,
+    el("p", "small", "To move on to " + now + " without losing your place: go back to " + made + ", load the state, and save inside the game. " +
+      "Then update the emulator under This TV → Emulator builds.")
+  ], []);
 }
 
 function when(at) {

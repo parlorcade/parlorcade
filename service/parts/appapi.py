@@ -5,7 +5,7 @@ import collections, os, re, threading, time
 import urllib.parse
 
 from . import (achievements, aside, common, conflicts, drives, emulators, firmware, installs, netplay, playing,
-               removal, retroarch, server, setup)
+               removal, retroarch, server, setup, states)
 
 
 # query and body: what came with the request. token and device: this TV's pairing.
@@ -324,6 +324,25 @@ def change_builds(ask):
     return 200, {"ok": True, "updating": len(todo)}
 
 
+@route("POST", "/app/builds/state", paired=False)
+def choose_build(ask):
+    """Before a game with a state from the other set: bring that one emulator
+    back from there (to: its set), or play anyway."""
+    to, core = ask.body.get("to"), ask.body.get("core")
+    if to is None:
+        states.play_anyway(ask.body)
+        return 200, {"ok": True}
+    if to not in emulators.BUILDS or core not in emulators.installed_cores():
+        return 400, {"error": "There's no such emulator"}
+    if emulators.CORE_JOB["running"] or drives.TOOLS_JOB["running"]:
+        return 409, {"error": "Emulators are still being installed or moved. Wait for that to finish."}
+    if playing.retroarch_started():
+        return 409, {"error": "Close RetroArch first: it has an emulator open."}
+    emulators.CORE_JOB.update(running=True, done=0, total=1, current=core, failed=[])
+    threading.Thread(target=emulators.install_cores, args=([core], to), daemon=True).start()
+    return 200, {"ok": True}
+
+
 @route("GET", "/app/removal", paired=False)
 def get_removal(ask):
     if not (removal.REMOVE_JOB["running"] or removal.REMOVE_JOB["finished"]):
@@ -612,6 +631,8 @@ def launch(ask):
         ok = playing.launch_game(where, emulators.CORES[slug][1], ask=True)
     except conflicts.Undecided as e:
         return 409, {"error": str(e), "conflict": e.question}
+    except states.OtherBuild as e:
+        return 409, {"error": str(e), "build": e.question}
     return (200 if ok else 500), {"ok": ok}
 
 

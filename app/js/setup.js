@@ -482,7 +482,7 @@ function stepBuilds() {
       el("p", "small", "The two come from different places. Updating emulators inside RetroArch always gets webosbrew’s, " +
         "even with Nightly chosen here, and Parlorcade then leaves those alone."),
       el("p", "small", "You can change back at any time. In-game saves keep working, but a save state may not load in " +
-        "another build of its emulator. If a new build doesn’t load on this TV, the one you have stays." +
+        "the other set’s build, so Parlorcade asks before you play a game that has one. If a new build doesn’t load on this TV, the one you have stays." +
         (b.others ? " " + plural(b.others, "emulator") + " you added or updated in RetroArch won’t be changed." : ""))
     ], (set.outdated ? [button("Update " + plural(set.outdated, "emulator"), "primary", function () { choose(b.builds); })] : [])
       .concat(button("Back", "", setupBack)), failed.length ? "Didn’t install: " + failed.map(coreName).join(", ") + ". If there was an older one, it stays." : "");

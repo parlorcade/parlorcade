@@ -4,7 +4,7 @@
 import json, os, re, time, zlib
 import urllib.request
 
-from . import common, firmware, installs, netplay
+from . import common, conflicts, firmware, installs, netplay, states
 
 # RomM platform slug -> (RetroArch playlist name, libretro core file).
 # Playlist names are RetroArch's database names, so its thumbnail updater
@@ -218,6 +218,13 @@ def build_notes():
     return common.load_notes(BUILD_NOTES, keep=False)
 
 
+def set_of(so):
+    """The set an emulator on the TV is from. RetroArch's updater, which may have replaced it, gets standard ones."""
+    path = os.path.join(common.RA, "cores", so)
+    ours = common.is_ours(path, firmware.load_added()["cores"].get(so), quick=True)
+    return build_notes().get(so, ["standard"])[0] if ours else "standard"
+
+
 def outdated(which):
     """The emulators on the TV that aren't a set's latest. Ones that didn't
     come from Parlorcade aren't ours to replace."""
@@ -261,12 +268,13 @@ def same_file(path, crc):
     return f"{n:08x}" == crc
 
 
-def install_cores(names):
-    """Download emulators from the chosen set, also over older ones of ours."""
+def install_cores(names, which=None):
+    """Download emulators from the chosen set (or this one), also over older ones of ours."""
     import shutil, zipfile
-    which = builds()
+    which = which or builds()
     CORE_JOB.update(running=True, done=0, total=len(names), current=None, failed=[])
     try:
+        folders = {} if common.PREVIEW or all(set_of(so) == which for so in names) else conflicts.cores()
         for so in names:
             CORE_JOB["current"] = so
             try:
@@ -299,6 +307,8 @@ def install_cores(names):
                                 raise ValueError("one that isn't Parlorcade's is there already, so that one stays")
                             if os.path.lexists(dst) and not netplay.core_loads(dst + ".part") and netplay.core_loads(dst):
                                 raise ValueError("the new one doesn't load on this TV, so the one that was there stays")
+                            if so in folders and os.path.lexists(dst) and set_of(so) != which and not common.is_ours(dst, mark):
+                                states.note(so, folders[so], set_of(so))
                             firmware.note_added("cores", so, mark)
                             with common.as_retroarch():
                                 os.replace(dst + ".part", dst)
