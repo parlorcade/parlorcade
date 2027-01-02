@@ -91,9 +91,8 @@ class Builds(unittest.TestCase):
 
     def test_save_states(self):
         a = "a_libretro.so"
-        for k, v in (("cores", lambda: {a: "Core A", "b_libretro.so": "Core B"}),):
-            self.addCleanup(setattr, conflicts, k, getattr(conflicts, k))
-            setattr(conflicts, k, v)
+        self.addCleanup(setattr, conflicts, "cores", conflicts.cores)
+        conflicts.cores = lambda: {a: "Core A", "b_libretro.so": "Core B"}
         self.addCleanup(setattr, states, "NOTES", states.NOTES)
         states.NOTES = common.RA + "/state-builds.json"
         states.ANYWAY.clear()
@@ -153,10 +152,9 @@ class Builds(unittest.TestCase):
 
     def test_from_before_there_were_notes(self):
         os.remove(emulators.BUILD_NOTES)
+        self.assertEqual([len(emulators.outdated(w)) for w in emulators.BUILDS], [2, 2])  # it can't tell, so it offers them
+        self.assertEqual(self.choose("standard"), (200, 2, ["a1", "b1"]))
         self.assertEqual(emulators.outdated("standard"), [])
-        os.utime(self.cores + "/a_libretro.so", (0, 0))
-        self.assertEqual(emulators.outdated("standard"), ["a_libretro.so"])
-        self.assertEqual(len(emulators.outdated("nightly")), 2)
 
     def test_refused(self):
         self.assertEqual(self.choose("https://elsewhere/")[0], 400)

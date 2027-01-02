@@ -233,12 +233,8 @@ def outdated(which):
         path = os.path.join(common.RA, "cores", so)
         if so not in latest or not common.is_ours(path, added.get(so), quick=True):
             continue
-        have = notes.get(so)
-        if not have and which == "standard":  # from before there were notes: as new as the day it was downloaded
-            old = time.strftime("%Y-%m-%d", time.gmtime(os.path.getmtime(path))) < latest[so][0]
-        else:
-            old = have != [which] + latest[so]
-        if old:
+        # Ones from before there were notes count too: the file's date may be from a move to another drive.
+        if notes.get(so) != [which] + latest[so]:
             out.append(so)
     return out
 

@@ -60,7 +60,7 @@ If there are no saves to ask about, it's a fresh start. The record is also clear
 | What it is | Copies of libretro's builds, taken now and then | Last night's builds |
 | RetroArch's own updater uses it | Yes | No |
 
-Both only have the latest build of each emulator, so Parlorcade can't go back to a particular older one. Choosing a set replaces the emulators Parlorcade installed, and new ones come from it too. Nothing updates by itself: the screen shows an **Update** button when there are newer builds. Before an emulator is replaced, the service checks that the new one loads on this TV, and otherwise keeps the old one. It can't tell whether games run well in it.
+Both only have the latest build of each emulator, so Parlorcade can't go back to a particular older one. Choosing a set replaces the emulators Parlorcade installed, and new ones come from it too. Nothing updates by itself: the screen shows an **Update** button when there are newer builds. It shows one for emulators from before 2027.1.1 too, as there's no record of which build they are. Before an emulator is replaced, the service checks that the new one loads on this TV, and otherwise keeps the old one. It can't tell whether games run well in it.
 
 **Updating emulators inside RetroArch always gets webosbrew's,** whatever you chose in Parlorcade. An emulator updated that way isn't Parlorcade's any more, so switching sets leaves it alone. To have Parlorcade manage it again, delete it in RetroArch and install a game for it.
 
