@@ -4,8 +4,12 @@ Versions are year.month.release.
 
 ## Unreleased
 
+## 2027.1.1
+
 - **You can switch to nightly builds of the emulators,** under **This TV → Emulator builds**. Standard, as before, is the set RetroArch's own updater uses. Nightly has libretro's latest, built every night. You can switch back at any time, and the same screen updates the emulators you have when there are newer ones. If a game has save states made with the other set's build, Parlorcade names their slots and asks which build to play with, as they may not load.
 - **Uninstalling Parlorcade in the Homebrew Channel now puts RetroArch's settings back within a second or two,** also while RetroArch is open. Before, they stayed changed if the TV restarted in the ten seconds after uninstalling, or before RetroArch was closed, and you had to install Parlorcade again to undo that.
+- **The first time you open Emulator builds, it offers to update every emulator from an earlier version.** Those have no record of which build they are. It's your choice: they go on working as they are.
+- **If replacing an emulator, BIOS file or picture fails, Parlorcade still knows the old one as its own,** so the next try works and removing Parlorcade can delete it.
 
 ## 2027.1.0
 
