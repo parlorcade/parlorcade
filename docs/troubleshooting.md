@@ -109,6 +109,10 @@ Some systems are too much for some TVs. On the two TVs tried so far, 8- and 16-b
 
 If even simple games run slowly, turn the TV off at the wall for ten seconds. One TV had got stuck refreshing its screen 50 times a second instead of 60, which slows down 60 Hz games, and a restart fixed it.
 
+### An emulator got worse, or has a bug that's fixed in a newer one
+
+Under **This TV → Emulator builds**, choose **Standard** to go back from nightly builds, or **Nightly** to get libretro's latest. [Where emulators come from](how-it-works.md#where-emulators-come-from) explains the difference.
+
 ### Getting back out of a game
 
 Press **Select + Start** on a controller to open RetroArch's menu, then choose **Close Content**. That returns to Parlorcade.

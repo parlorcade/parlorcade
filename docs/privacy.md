@@ -8,7 +8,8 @@ The TV connects to:
 | --- | --- | --- |
 | **Your RomM server** | All the time while the TV is on | The device token, to list your library, download games, BIOS and art, and sync saves. Every 15 seconds it checks for install requests. It also gets the TV's name, an id made from its network (MAC) address, the game being played, and how long you played it. |
 | **repo.webosbrew.org** | During setup, if RetroArch isn't installed | Asks for the latest RetroArch package (the Homebrew Channel then downloads it). |
-| **retroarch-cores.webosbrew.org** | During setup and when a system needs an emulator | Downloads emulators (cores), only over an encrypted connection. |
+| **retroarch-cores.webosbrew.org** | During setup, when a system needs an emulator, and when you open **This TV → Emulator builds** | Downloads emulators (cores), only over an encrypted connection. |
+| **buildbot.libretro.com** | When you open **This TV → Emulator builds**, and for every emulator once you choose **Nightly** there | Looks up the latest nightly builds and downloads them, only over an encrypted connection. |
 | **retroachievements.org** | Only if you sign in to RetroAchievements | Your username and password once, to get a token; then RetroArch uses the token. The password isn't kept. |
 | **media.retroachievements.org** | When an achievement's badge is shown that RomM has no copy of | Downloads the picture. No account needed or sent. |
 | **lobby.libretro.com** | Only on the Online screen, and when you host a game on the internet | Lists hosted games. Hosting, with or without a code, publishes your TV's name, the game and a connection address in the public lobby. This connection isn't encrypted; libretro doesn't offer one that is. |

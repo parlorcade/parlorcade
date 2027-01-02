@@ -50,6 +50,22 @@ If there are no saves to ask about, it's a fresh start. The record is also clear
 
 **This TV → Saves set aside** shows each set and what it takes up, and deletes one, several or all of them. A save you replaced can be put back in use there: it goes to RomM first, then into RetroArch's folder, and the one it replaces is set aside. If that's cut off halfway, the usual sync finishes it. Only the account it was replaced under can use it.
 
+### Where emulators come from
+
+**This TV → Emulator builds** has two sets, from two different places:
+
+| | Standard | Nightly |
+|---|---|---|
+| From | [webosbrew](https://www.webosbrew.org)'s mirror, `retroarch-cores.webosbrew.org` | [libretro's build server](https://buildbot.libretro.com/nightly/webos/armv7a/latest/), `buildbot.libretro.com` |
+| What it is | Copies of libretro's builds, taken now and then | Last night's builds |
+| RetroArch's own updater uses it | Yes | No |
+
+Both only have the latest build of each emulator, so Parlorcade can't go back to a particular older one. Choosing a set replaces the emulators Parlorcade installed, and new ones come from it too. Nothing updates by itself: the screen shows an **Update** button when there are newer builds. Before an emulator is replaced, the service checks that the new one loads on this TV, and otherwise keeps the old one. It can't tell whether games run well in it.
+
+**Updating emulators inside RetroArch always gets webosbrew's,** whatever you chose in Parlorcade. An emulator updated that way isn't Parlorcade's any more, so switching sets leaves it alone. To have Parlorcade manage it again, delete it in RetroArch and install a game for it.
+
+In-game saves work in both. A save state may not load in another build of its emulator, and online play needs the same build on both devices.
+
 ## Playing
 
 **Play** starts RetroArch on the game with the right core. webOS can open RetroArch, but RetroArch on webOS ignores which game it's asked to open. So for that one launch, the service lays a small script over RetroArch's program: a bind mount inside RetroArch's sandbox, so nothing in RetroArch's own folder changes. webOS opens RetroArch the usual way and starts the script instead. The service takes the mount away at once, and the script then runs RetroArch's own program with the core and the game. A restart of the TV clears the mount, and so does the service when it starts, if a launch was ever cut off halfway. The code is in `service/parts/launching.py`.

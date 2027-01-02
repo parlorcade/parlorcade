@@ -294,6 +294,36 @@ def install_emulators(ask):
     return 200, {"ok": True}
 
 
+@route("GET", "/app/builds", paired=False)
+def get_builds(ask):
+    return 200, emulators.builds_info()
+
+
+@route("POST", "/app/builds", paired=False, preview=True)
+def change_builds(ask):
+    """Choose a set of emulators, and bring the ones on the TV up to its latest."""
+    which = ask.body.get("builds")
+    if which not in emulators.BUILDS:
+        return 400, {"error": "There's no such set of emulators"}
+    if emulators.CORE_JOB["running"] or drives.TOOLS_JOB["running"]:
+        return 409, {"error": "Emulators are still being installed or moved. Wait for that to finish."}
+    if playing.retroarch_started():
+        return 409, {"error": "Close RetroArch first: it has an emulator open."}
+    cfg = common.load_config()
+    if cfg.get("tools_on_drive") and not drives.storage_mount() and not common.PREVIEW:
+        return 409, {"error": "Plug in the games drive first: the emulators are on it."}
+    try:
+        todo = emulators.outdated(which)
+    except (OSError, ValueError) as e:
+        common.log(f"emulators, {which}: {e}")
+        return 502, {"error": "Can't reach the server with those emulators. Nothing was changed."}
+    common.save_config(dict(cfg, core_builds=which))
+    if todo:
+        emulators.CORE_JOB.update(running=True, done=0, total=len(todo), current=None, failed=[])
+        threading.Thread(target=emulators.install_cores, args=(todo,), daemon=True).start()
+    return 200, {"ok": True, "updating": len(todo)}
+
+
 @route("GET", "/app/removal", paired=False)
 def get_removal(ask):
     if not (removal.REMOVE_JOB["running"] or removal.REMOVE_JOB["finished"]):

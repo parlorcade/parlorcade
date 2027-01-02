@@ -25,6 +25,6 @@ The service runs as root and listens on `127.0.0.1:8765`, which every app on the
 
 ## Limits
 
-Emulators are native programs, and the mirror RetroArch's own updater uses, retroarch-cores.webosbrew.org, publishes no signatures for them. Parlorcade only downloads them over HTTPS, so they are as trustworthy as that server. They run in RetroArch's sandbox. The service only loads one to read its name, in a separate process without root.
+Emulators are native programs. They come from the mirror RetroArch's own updater uses, retroarch-cores.webosbrew.org, or from libretro's build server, buildbot.libretro.com, if you choose nightly builds. Parlorcade doesn't check signatures for them. It only downloads them over HTTPS, so they are as trustworthy as the server they came from. They run in RetroArch's sandbox. The service only loads one to read its name or to see whether it loads, in a separate process without root.
 
 On a rooted TV the Homebrew Channel lets any installed app run commands as root, through its public `exec` API. Parlorcade can't change that; what the above protects against is a web page, or code that can only write files (a misbehaving emulator core, say), getting the service to do something for it.

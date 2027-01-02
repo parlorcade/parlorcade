@@ -76,6 +76,17 @@ def core_names():
     return names
 
 
+def core_loads(path):
+    """Does webOS load this emulator? That needs every library it was built for."""
+    import subprocess
+    try:
+        r = subprocess.run([common.python_exe(), common.SCRIPT, "corename", path],
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
+        return len(json.loads(r.stdout)) == 2
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
+
+
 NOBODY = 65534
 
 
