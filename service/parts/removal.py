@@ -10,17 +10,16 @@ from . import (aside, common, drives, emulators, firmware, installs, launching, 
 # or by itself when the app has been uninstalled for a while. Both stop the
 # service for good, take its boot hook out and put RetroArch back as it was.
 # webOS runs nothing of ours during an uninstall, so nobody was asked then:
-# that way deletes no files and keeps the settings for a reinstall. If the TV
-# restarts first, nothing of ours runs any more, and RetroArch keeps the
-# settings until Parlorcade is installed again. Its program is never changed.
+# that way deletes no files and keeps our own settings for a reinstall.
+# RetroArch's settings go back first, within a second or so, as nothing of ours
+# runs any more once the TV restarts. Its program is never changed.
 
 BOOT_HOOK = "/var/lib/webosbrew/init.d/60-parlorcade"  # a link into the app's folder
 BOOT_LOG = "/var/lib/webosbrew/parlorcade-boot.log"
 LUNA_DIR = "/var/luna-service2-dev"  # where webOS looks for installed apps' permissions
-GONE_AFTER = int(os.environ.get("PARLORCADE_GONE_AFTER", "10"))  # seconds. Not long, as a restart before the cleanup would leave RetroArch
-                                                            # with our settings. An update swaps the folder in one go (webOS 11)
+GONE_AFTER = int(os.environ.get("PARLORCADE_GONE_AFTER", "10"))  # seconds. An update swaps the folder in one go (webOS 11)
 REMOVE_JOB = {"running": False, "finished": False, "step": None, "done": 0, "total": 0, "notes": []}
-_removal = {"seen": False, "gone": None}
+_removal = {"seen": False, "gone": None, "early": False}
 
 
 def tracked_files():
@@ -207,15 +206,16 @@ def tools_home():
                 os.makedirs(link, exist_ok=True)
 
 
-def restore_ra_settings():
+def undo_ra_settings():
     """Undo ensure_ra_settings: settings that still have our value go back to
-    what they were, or out if RetroArch had none. Ones changed since stay."""
-    netplay._net_started["at"] = 0
-    netplay.netplay_restore()
+    what they were, or out if RetroArch had none. Ones changed since stay.
+    Doing it twice does no harm. True if that changed the file."""
     want = retroarch.ra_settings_want()
     have = retroarch.cfg_read(set(want))
     if have.get("webdav_username") != f'"{common.RELAY_USER}"' and not os.path.exists(retroarch.CFG_BEFORE):
-        return  # no settings, or never changed by us
+        return False  # no settings, or never changed by us
+    if not os.path.exists(common.RA_CFG):
+        return False
     before = retroarch.settings_before(want)
     # RetroArch may swap the token for a newer one: signed in as ours is ours.
     signed_in = "cheevos_username" in want and have.get("cheevos_username") == f'"{want["cheevos_username"]}"'
@@ -229,14 +229,60 @@ def restore_ra_settings():
             out.append(line)
         elif k in before:
             out.append(f"{k} = {before[k]}\n")
+    if out == lines:
+        return False
     if any(line.strip() for line in out):
         retroarch.write_ra_cfg(out)
     else:
         os.remove(common.RA_CFG)  # RetroArch was never opened
-    try:
-        os.remove(retroarch.CFG_BEFORE)  # a reinstall takes a fresh one
-    except FileNotFoundError:
-        pass
+    return True
+
+
+def restore_ra_settings():
+    with retroarch.CFG_LOCK:
+        netplay._net_started["at"] = 0
+        netplay.netplay_restore()
+        undo_ra_settings()
+        for p in (retroarch.CFG_BEFORE, retroarch.PUT_BACK):  # a reinstall takes a fresh one
+            if os.path.exists(p):
+                os.remove(p)
+
+
+def settings_at_once():
+    """Put RetroArch's settings back as soon as the app is gone. The rest waits
+    until it's sure that this isn't an update, but webOS can restart at any
+    time, without telling anyone, and then nothing of ours runs again."""
+    with retroarch.CFG_LOCK:
+        if not app_gone():
+            if _removal["early"]:
+                _removal["early"] = False
+                retroarch.ensure_ra_settings()  # it was an update
+            return
+        if REMOVE_JOB["running"] or REMOVE_JOB["finished"] or not common.took_over():
+            return
+        # RetroArch writes its settings when it closes, ours included, and then
+        # they're put back again. Until then this counts if the TV restarts.
+        # Not while it may be writing them.
+        if playing.retroarch_started() and (_removal["early"] or not os.path.exists(common.RA_CFG)
+                                            or time.time() - os.path.getmtime(common.RA_CFG) < 5):
+            return
+        _removal["early"] = True
+        if undo_ra_settings():
+            common.write_private(retroarch.PUT_BACK, json.dumps(retroarch.cfg_mark()))
+            common.log("the app is gone: put RetroArch's settings back")
+
+
+def watch_app():
+    said = None
+    while True:
+        try:
+            settings_at_once()
+            said = None
+        except Exception as e:
+            if str(e) != said:
+                common.log(f"RetroArch settings: {e}")
+            said = str(e)
+        time.sleep(1)
 
 
 def tidy_retroarch():
@@ -369,11 +415,16 @@ def removal_thread(**choices):
             os._exit(0)
 
 
-def app_uninstalled():
-    """True once the app's folder has been missing for GONE_AFTER seconds. The
-    folder that holds every app must be there, or the TV is still starting."""
+def app_gone():
+    """Is the app's folder missing? The folder that holds every app must be
+    there, or the TV is still starting."""
     d = common.app_dir()
-    if os.path.isdir(d) or not os.path.isdir(os.path.dirname(d)):
+    return not os.path.isdir(d) and os.path.isdir(os.path.dirname(d))
+
+
+def app_uninstalled():
+    """True once the app has been gone for GONE_AFTER seconds."""
+    if not app_gone():
         _removal["gone"] = None
         return False
     if _removal["gone"] is None:

@@ -4,6 +4,8 @@ Versions are year.month.release.
 
 ## Unreleased
 
+- **Uninstalling Parlorcade in the Homebrew Channel now puts RetroArch's settings back within a second or two,** also while RetroArch is open. Before, they stayed changed if the TV restarted in the ten seconds after uninstalling, or before RetroArch was closed, and you had to install Parlorcade again to undo that.
+
 ## 2027.1.0
 
 - **Parlorcade no longer changes RetroArch's program.** To start games, it used to put a launcher of its own in the program's place, and put it back after every RetroArch update. Now a small script is laid over it for the moment a game is started, and nothing in RetroArch's folder is replaced. RetroArch's own program comes back by itself after the update.

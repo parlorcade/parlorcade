@@ -323,7 +323,7 @@ class Switching(CloudSync):
     def test_connecting_forgets_a_sync_with_somewhere_else(self):
         self.tv()
         self.in_setup({"retroarch_connected": True})
-        for k, v in (("CFG_BEFORE", os.path.join(common.BASE, "before")),):
+        for k, v in (("CFG_BEFORE", os.path.join(common.BASE, "before")), ("PUT_BACK", os.path.join(common.BASE, "put-back"))):
             self.addCleanup(setattr, retroarch, k, getattr(retroarch, k))
             setattr(retroarch, k, v)
         ours = read(common.RA_CFG)
@@ -334,6 +334,17 @@ class Switching(CloudSync):
             retroarch.ensure_ra_settings()
             self.assertEqual(os.path.exists(saves.MANIFEST), kept, cfg)
             self.assertIn(common.RELAY_URL, read(common.RA_CFG))
+        theirs = ours.replace(common.RELAY_URL, "https://dav.example.com/")
+        write(common.RA_CFG, theirs)
+        mark = retroarch.cfg_mark()  # the app was away for an update, and the settings were put back meanwhile
+        for cfg, note, kept in ((theirs, mark, True), (theirs + "# RetroArch ran\n", mark, False),
+                                (theirs, dict(mark, boot="an earlier start of the TV"), False)):
+            write(common.RA_CFG, cfg)
+            write(saves.MANIFEST, "[]")
+            write(retroarch.PUT_BACK, json.dumps(note))
+            retroarch.ensure_ra_settings()
+            self.assertEqual(os.path.exists(saves.MANIFEST), kept, note)
+            self.assertFalse(os.path.exists(retroarch.PUT_BACK))
 
     def test_the_record_stays_when_the_first_server_is_set(self):
         self.tv()

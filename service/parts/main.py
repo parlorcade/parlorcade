@@ -70,6 +70,7 @@ def cmd_serve():
         common.log(f"the old screensaver helper: {e}")
     threading.Thread(target=playing.now_playing_loop, daemon=True).start()
     threading.Thread(target=saves.saves_loop, daemon=True).start()
+    threading.Thread(target=removal.watch_app, daemon=True).start()
     netplay.netplay_restore()  # a netplay launch whose RetroArch exit we didn't see
     threading.Thread(target=netplay.core_names, daemon=True).start()  # warm the cache
     delay, last_err, listen_err, account_err = common.POLL, None, None, None

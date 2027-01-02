@@ -4,12 +4,12 @@
 
   delete       everything ticked, emulators and BIOS on the drive
   keep         nothing ticked, emulators and BIOS on the drive, RetroArch never opened
-  uninstalled  the app vanishes; first briefly, as in an update
+  uninstalled  the app vanishes; first briefly, as in an update, then with RetroArch open
   again        everything ticked, emulators and BIOS inside the TV, and RetroArch
                still set up by an earlier install that was deleted by hand, with
                the launcher that Parlorcade had until 2026.12.13
   new          RetroArch installed but never opened, so its folder isn't there yet
-  restarted    the app vanishes and the TV restarts at once; removed after installing it again
+  restarted    the app vanishes and the TV restarts seconds later; removed after installing it again
   setup        setup isn't finished: RetroArch is left alone until its owner connects it
   full         nothing ticked, but no room inside the TV for what's on the drive
 """
@@ -192,6 +192,10 @@ def run_service():
     os.close(r)
 
 
+def as_before():
+    return sorted(read(RA + "/retroarch.cfg").splitlines()) == sorted(CFG.splitlines())
+
+
 def alive():
     try:
         pid = read(BASE + "/service.lock").strip()
@@ -365,8 +369,9 @@ if WHAT == "keep":  # an update brings the whole set of the service's files, and
     wait(lambda: read(over) == "RetroArch", "the next start to uncover RetroArch's program")
 
 if WHAT == "restarted":
-    os.kill(int(read(BASE + "/service.lock")), 9)
     uninstall_app()
+    wait(as_before, "RetroArch's settings to be put back at once", 4)
+    os.kill(int(read(BASE + "/service.lock")), 9)  # webOS gives no warning
     sh(f"umount /var/palm/jail/com.retroarch.webos{DRIVE}/parlorcade; umount /var/palm/jail/com.retroarch.webos{DRIVE}")
     ok(not os.path.exists(HOOK), "nothing starts with the TV")
     with open(RAPP + "/retroarch", "rb") as f:
@@ -378,13 +383,29 @@ if WHAT == "restarted":
 for p in ("client-permissions.d/%s.root.json", "api-permissions.d/%s.api.public.json", "api-permissions.d/%s.api.lunabus.query.json"):
     put(f"{LUNA}/{p % 'io.github.parlorcade.webos.service'}", "{}")  # left by the Homebrew Channel
 if WHAT == "uninstalled":
+    synced = RA + "/downloads/manifest.local"
+    put(synced, "[]")
+    sh(f"chown -R 6266:6266 {RA}/downloads")
+    ours = read(RA + "/retroarch.cfg")
     uninstall_app()
-    time.sleep(4)
+    wait(as_before, "RetroArch's settings to be put back at once", 4)
     install_app()  # an update: away for a moment
+    wait(lambda: sorted(read(RA + "/retroarch.cfg").splitlines()) == sorted(ours.splitlines()), "an update to keep our settings", 5)
     time.sleep(9)
     ok(alive() and os.path.exists(HOOK), "an update isn't an uninstall")
+    ok(os.path.exists(synced) and not os.path.exists(BASE + "/put-back.json"), "RetroArch's record of what it synced stays")
+    shutil.copy("/bin/sleep", "/tmp/retroarch")
+    fake = subprocess.Popen(["/tmp/retroarch", "600"])
     uninstall_app()
     ok(os.path.islink(HOOK) and not os.path.exists(HOOK), "without the app nothing starts with the TV, at once")
+    wait(as_before, "the settings to be put back with RetroArch open too", 10)
+    time.sleep(9)
+    ok(alive(), "the rest to wait until it's closed")
+    put(RA + "/retroarch.cfg", ours)  # as RetroArch does when it closes
+    os.chown(RA + "/retroarch.cfg", 6266, 6266)
+    fake.kill()
+    fake.wait()
+    wait(as_before, "and again after RetroArch wrote ours")
 else:
     s, r = call("/removal")
     ok(s == 200 and r["games"] == {"count": 1, "size": 8} and r["bios"]["count"] == 3 and r["cores"]["count"] == 1, f"what's here: {r}")

@@ -7,6 +7,8 @@ import urllib.request
 from . import achievements, common, netplay, playing, saves
 
 CFG_BEFORE = os.path.join(common.BASE, "retroarch.cfg.before-parlorcade")
+PUT_BACK = os.path.join(common.BASE, "put-back.json")  # what the settings file was left as while the app was gone
+CFG_LOCK = threading.RLock()  # removal.py puts the settings back from a thread of its own
 
 
 # RetroArch settings the service relies on:
@@ -38,7 +40,14 @@ def write_ra_cfg(lines):
     with common.as_retroarch():
         with common.fresh(tmp) as f:
             f.writelines(lines)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, common.RA_CFG)
+        d = os.open(os.path.dirname(common.RA_CFG), os.O_RDONLY)
+        try:
+            os.fsync(d)  # webOS restarts without waiting for anything
+        finally:
+            os.close(d)
 
 
 def settings_before(want):
@@ -57,10 +66,25 @@ def settings_before(want):
     return before
 
 
+def cfg_mark():
+    """The settings file as it is now, during this start of the TV."""
+    return {"boot": common.read_text("/proc/sys/kernel/random/boot_id").strip(),
+            "sha256": common.sha256_of(common.RA_CFG) if os.path.exists(common.RA_CFG) else None}
+
+
+def untouched():
+    """Is the settings file still as removal.py left it when the app went away?
+    Then that was an update, and RetroArch hasn't synced anywhere else."""
+    return common.load_notes(PUT_BACK, keep=False) == cfg_mark()
+
+
 def ensure_ra_settings():
-    if not common.connected() or playing.retroarch_started() or os.path.exists(netplay.NET_RESTORE):
-        return
-    put_ra_settings(ra_settings_want())
+    with CFG_LOCK:
+        if not common.connected() or playing.retroarch_started() or os.path.exists(netplay.NET_RESTORE):
+            return
+        put_ra_settings(ra_settings_want())
+        if os.path.exists(PUT_BACK):
+            os.remove(PUT_BACK)
 
 
 def put_ra_settings(want):
@@ -92,7 +116,7 @@ def put_ra_settings(want):
     # Without our sign-in these are the owner's settings, or a new RetroArch's: an older copy is out of date.
     if f'webdav_username = "{common.RELAY_USER}"\n' not in before or not os.path.exists(CFG_BEFORE):
         common.write_private(CFG_BEFORE, "".join(before))
-    if "webdav_url" in changed or "cloud_sync_driver" in changed:
+    if ("webdav_url" in changed or "cloud_sync_driver" in changed) and not untouched():
         saves.forget()  # it synced with somewhere else until now
     write_ra_cfg(lines)
     common.log("RetroArch settings: set " + ", ".join(changed))
